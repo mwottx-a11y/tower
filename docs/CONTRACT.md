@@ -126,6 +126,11 @@ app.profile = { difficulty, chapters:{key:{won,stars,best}}, pages, perks:[], se
 ```
 Mouse: left click place / select / cast; right click or Esc cancels the tool, else sends Gatsby walking; wheel zoom; drag (or two fingers) pans. Keys: Q W E R abilities, Space pause, 1-3 speed when nothing is being built, Tab exchange, arrows/WASD-free pan, Shift keeps placing, U upgrade, X sell. Lead owns input.
 
+Touch (`src/input.js`, `app.hand`; asked of each pointer, never of the machine): drag a card, a placed ability or Gatsby's portrait out of the HUD and it rides 56px above the finger; let go on the lawn to use it (after dark a building only stays aimed), over the HUD to put it back.
+
+Thumbs drum. `hasty()` in main.js drops a tap that lands on a new button where the last tap was, or on a page under 0.4s old; `sure()` in hud/dom.js makes a finger ask twice before a sale at a loss or going back to dusk. The mouse is exempt from both. The board is turned round only when the glass is, or a map is loaded: never because a drawer opened (`view.insets(o, turn)`).
+Or tap a card and tap the lawn: a ghost to push about, then Build or a tap on the ghost. Tap selects within 24px or walks Gatsby, double tap leans in or out, one finger pans, two pinch. `app.buzz(kind)`: `build` `cast` `leak` `boss` `refuse`, unless `settings.haptics === false`.
+
 ### `src/render/view.js` — `createView(canvas, app)` (owner: world)
 returns `{ load(s) (build the chapter's world), title() (a slow cinematic of the mansion and the bay for the title screen), frame(dt, alpha) , handle(event), pick(clientX, clientY) -> {x, y, tile:{x,y}, struct:id|null, enemy:id|null}|null,
 ghost({key,x,y,ok}|null), select(id|null), aim({x,y,r,color}|null), project(x,y,h) -> {x,y,behind}, cam:{pan(dx,dy px), zoom(f), rotate(rad), focus(x,y,zoom?), reset()}, resize(), quality(q), shake(n) }`.
@@ -141,6 +146,9 @@ Share materials through `mats()`. Animate transforms, not materials. Fake light 
 ### `src/ui/hud.js` — `createHUD(root, app)` (owner: hud; css in `css/hud.css`)
 ### `src/ui/screens.js` — `createScreens(root, app)` → `{ title(), dialogue(lines, done), chapterCard(key, done), gazette(book, s, done), choice(eventKey, done), victory(...), defeat(...), library(), settings(), help() , close(), open:bool }` (owner: screens; css in `css/screens.css`; portraits in `src/ui/portraits.js`)
 ### `src/audio/audio.js` — `createAudio(app)` → `{ unlock(), handle(e), update(dt, s), setMusic(v), setSfx(v), mood(name), ui(name) }` (owner: audio)
+
+### `src/platform.js` — `createPacer()`, `createPlatform({ settled, touched })` (used by main.js only)
+The loop asks `pace()` in main.js how often to draw: as often as the screen will have it on a desk; in the hand 60, 30 by day or with the clock stopped, 12 to 20 behind a page. `profile.settings.battery` caps everything at 30 and takes a level off the picture. **Nothing may count frames**: `frame` handlers get `dt`, and it may be 0.08. `app.applySettings()` after changing settings. Safe areas are `--sat --sar --sab --sal` in css/base.css.
 
 ## 7. Effect DSL (day events) and Modifiers
 `fx: { cash:n, dream:n, heat:n, charm:n, debt:n, goods:{good:±n}, trend:{good:×}, stock:{SYM:±fraction}, bonds:n, mod:[{stat, v, nights, name}], wolves:n (added to collection), moon:±n, spawn:'<night string>' (joins tonight's guests) }`

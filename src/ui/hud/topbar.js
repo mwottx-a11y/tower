@@ -1,5 +1,5 @@
 // The brass strip along the top: the Dream, the money, the five goods, the law, the moon, the clock.
-import { h, ico, set, cls, attr, css, setIcon, num, money, clamp, signed, pct, plural } from './dom.js';
+import { h, ico, set, cls, attr, css, sure, setIcon, num, money, clamp, signed, pct, plural } from './dom.js';
 import { stored, capacity, arrivals } from './facts.js';
 import { moonMarkup } from '../icons.js';
 import { GOODS, GOOD_KEYS, MOON_NAMES, MOON_YIELD, ECON } from '../../data/goods.js';
@@ -69,7 +69,7 @@ export function createTopbar(app, tips) {
   // ── menu ──
   const screens = name => { menuOpen(false); if (app.screens && app.screens[name]) app.screens[name](); else app.emit('screen', name); };
   const item = (i, label, fn) => h('button.menu-item', { role: 'menuitem', on: { click: fn } }, ico(i), label);
-  const retry = item('ui.retry', 'Begin this night again', () => { menuOpen(false); if (app.s.phase === 'night') { const r = app.do({ type: 'retry' }); if (r && r.ok) { app.view && app.view.load && app.view.load(app.s); app.emit('start'); } } });
+  const retry = item('ui.retry', 'Begin this night again', () => { if (!sure(app, retry, 'Tap again to go back to dusk')) return; menuOpen(false); if (app.s.phase === 'night') { const r = app.do({ type: 'retry' }); if (r && r.ok) { app.view && app.view.load && app.view.load(app.s); app.emit('start'); } } });
   const menu = h('div.hud-menu.lacq', { role: 'menu', hidden: true },
     item('ui.ledger', 'The accounts', () => { menuOpen(false); app.setPanel('ledger'); }), item('ui.help', 'How to play', () => screens('help')), item('ui.settings', 'Settings', () => screens('settings')), retry, item('ui.exit', 'Save and leave', () => { menuOpen(false); app.quitToTitle(); }));
   const menuBtn = h('button.tb-btn.tb-menu', { 'aria-label': 'Menu', 'aria-haspopup': 'menu', 'aria-expanded': 'false', on: { click: e => { e.stopPropagation(); menuOpen(menu.hidden); } } }, ico('ui.menu'));
@@ -85,7 +85,9 @@ export function createTopbar(app, tips) {
 
   // ── patching ──
   let shown = null, lastCash = null, deltaT = 0, delta = 0, sampleT = 0, usable = '', lastDream = null;
-  const flash = (n, name) => { n.classList.remove(name); void n.offsetWidth; n.classList.add(name); };
+  // Struck: red, and a shudder, unless the player has asked for stillness. animate() starts afresh each time without having the page measured in between.
+  const RED = 'rgba(232, 69, 95, .75)', still = matchMedia('(prefers-reduced-motion: reduce)');
+  const struck = n => { n.animate([{ background: RED }, { background: RED, offset: 0.6 }, {}], 550); if (!still.matches) n.animate({ transform: ['none', 'translateX(-4px)', 'translateX(4px)', 'translateX(-4px)', 'translateX(4px)', 'none'] }, 550); };
   return {
     el, menu, anchors: { dream, cash, goods: goodsRow, good: g => goods[g].el, heat, night, clock },
     reset() { shown = lastCash = lastDream = null; delta = 0; for (const g of GOOD_KEYS) { goods[g].hist = []; goods[g].rate = 0; } usable = ''; },
@@ -95,7 +97,7 @@ export function createTopbar(app, tips) {
       set(dreamN, Math.max(0, Math.round(s.dream))); set(dreamMax, '/' + s.dreamMax);
       css(arc, 'stroke-dashoffset', (TAU_R * (1 - clamp(s.dream / s.dreamMax, 0, 1))).toFixed(1));
       cls(dream, 'low', s.dream <= s.dreamMax * 0.35);
-      if (lastDream !== null && s.dream < lastDream) flash(dream, 'hurt'); lastDream = s.dream;
+      if (lastDream !== null && s.dream < lastDream) struck(dream); lastDream = s.dream;
 
       if (!usable || usable !== s.chapter + s.night) {
         usable = s.chapter + s.night;

@@ -34,6 +34,16 @@ export function cls(n, name, on) { on = !!on; const c = n._c || (n._c = {}); if 
 /** Set or remove an attribute. */
 export function attr(n, k, v) { const a = n._a || (n._a = {}); if (a[k] !== v) { a[k] = v; if (v === null || v === undefined || v === false) n.removeAttribute(k); else n.setAttribute(k, v === true ? '' : v); } }
 /** Set a CSS custom property (or any property). */
+/**
+ * By finger, a thing that cannot be taken back is asked about: the first tap puts the question on the button, the second answers it.
+ * A mouse, which points at what it means, is taken at its word. Drumming on it is not an answer.
+ */
+export function sure(app, b, ask) {
+  if (!(app.hand && app.hand.touch)) return true;
+  const now = performance.now(), back = () => { clearTimeout(b._sure.t); b.replaceChildren(...b._sure.was); b.classList.remove('asked'); b._sure = null; };
+  if (b._sure) { if (now - b._sure.at < 350) return false; back(); return true; }
+  b._sure = { at: now, was: [...b.childNodes], t: setTimeout(back, 3000) }; b.classList.add('asked'); b.replaceChildren(ask); return false;
+}
 export function css(n, k, v) { const a = n._s || (n._s = {}); if (a[k] !== v) { a[k] = v; n.style.setProperty(k, v); } }
 /** Show or hide with the hidden attribute. */
 export const show = (n, on) => attr(n, 'hidden', on ? null : true);

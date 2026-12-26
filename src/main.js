@@ -1,4 +1,4 @@
-// Boot, main loop, input, and the order in which things are said. Everything else lives in its module.
+// Boot, main loop, keys, and the order in which things are said. Everything else lives in its module.
 import { Game } from './sim/game.js';
 import { DT } from './sim/state.js';
 import { CHAPTER_KEYS } from './data/chapters.js';
@@ -7,14 +7,15 @@ import { PERKS } from './data/perks.js';
 import { STRUCTS } from './data/structures.js';
 import { ABILITIES } from './data/abilities.js';
 import { PROLOGUE, CHAPTER_STORY, EPILOGUE } from './data/story.js';
-import { canBuild } from './sim/build.js';
+import { createInput } from './input.js';
 import { createView } from './render/view.js';
 import { createHUD } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createAudio } from './audio/audio.js';
+import { createPacer, createPlatform } from './platform.js';
 
 const KEY = 'old-money-profile-v1';
-const FRESH = () => ({ v: 1, difficulty: 'normal', chapters: {}, pages: 0, perks: [], settings: { music: 0.6, sfx: 0.8, quality: 'auto', shake: true }, tutorial: true, prologue: false, save: null });
+const FRESH = () => ({ v: 1, difficulty: 'normal', chapters: {}, pages: 0, perks: [], settings: { music: 0.6, sfx: 0.8, quality: 'auto', shake: true, battery: false }, tutorial: true, prologue: false, save: null });
 
 /** A profile we can rely on, whatever an older version, a full disk or a curious player left behind. Null if there is nothing to save. */
 function tidy(p) {
@@ -28,6 +29,7 @@ function tidy(p) {
   o.pages = whole(p.pages, 999);
   o.perks = Array.isArray(p.perks) ? [...new Set(p.perks)].filter(k => Object.hasOwn(PERKS, k)) : [];
   if (!['auto', 'low', 'medium', 'high'].includes(o.settings.quality)) o.settings.quality = 'auto';
+  o.settings.battery = o.settings.battery === true;
   if (o.save) { try { new Game({ load: o.save }); } catch { o.save = null; } } else o.save = null;   // an evening that cannot be continued is not offered
   if (o.nick !== undefined) o.nick = { ...rec(o.nick) };
   return o;
@@ -56,7 +58,7 @@ const app = {
     if (!app.game) return { ok: false };
     if (a.type === 'night' && dawning === app.game) { daybreak(); return { ok: false }; }   // too eager: the paper has not been read, and there may be a caller
     const r = app.game.act(a);
-    if (!r.ok && r.why) toast(r.why, 'bad');
+    if (!r.ok && r.why) { toast(r.why, 'bad'); app.buzz('refuse'); }
     if (r.ok) {
       if (a.type !== 'hero' && a.type !== 'thumb') saveSoon();
       if (a.type === 'sell' || a.type === 'retry') reseat();
@@ -65,8 +67,8 @@ const app = {
     app.emit('ui');
     return r;
   },
-  setTool(t) { app.ui.tool = t; app.ui.armed = false; if (t) app.ui.sel = null; app.view.select(app.ui.sel); refreshGhost(); app.emit('ui'); },
-  select(id) { app.ui.sel = id; app.ui.tool = null; app.view.select(id); refreshGhost(); app.emit('ui'); },
+  setTool(t) { app.ui.tool = t; if (t) app.ui.sel = null; app.view.select(app.ui.sel); app.hand.refresh(); app.emit('ui'); },
+  select(id) { app.ui.sel = id; app.ui.tool = null; app.view.select(id); app.hand.refresh(); app.emit('ui'); },
   setPanel(p) { app.ui.panel = app.ui.panel === p ? null : p; app.emit('ui'); },
   setSpeed(n) { app.ui.speed = n; app.emit('ui'); },
 
@@ -173,7 +175,9 @@ function defeat() {
   app.screens.defeat({ s: app.s, retry: () => { if (!app.do({ type: 'retry' }).ok) return; app.screens.close(); app.view.load(app.s); app.emit('start'); app.emit('ui'); } });
 }
 
+let fell = -1e9;   // when a guest of honour last went down, by the clock on the wall
 function onEvent(e) {
+  if (e.e === 'death' && e.boss) fell = performance.now();
   app.view.handle(e); app.audio.handle(e); app.emit('event', e);
   if (e.e === 'dusk') { app.audio.mood('night'); autosave(); if (app.ui.speed === 0) app.setSpeed(lastSpeed || 1); }
   if (e.e === 'boss') app.audio.mood('boss');
@@ -182,88 +186,31 @@ function onEvent(e) {
     app.audio.mood('day'); app.setTool(null);
     if (app.s.phase === 'won') credit(); else mark();
     autosave(); dawning = app.game;
-    soon(1400, () => { if (dawning === app.game) daybreak(); });
+    soon(Math.max(1400, fell + 3800 - performance.now()), () => { if (dawning === app.game) daybreak(); });      // if he was the last to leave, let him finish leaving
   }
   if (e.e === 'lost') { mark(); autosave(); soon(1600, () => { if (app.s.phase === 'lost') defeat(); }); }
 }
 
-// ───────────────────────── Pointer and keys ─────────────────────────
+// ───────────────────────── Keys, and stray clicks. The pointer is in input.js ─────────────────────────
 const canvas = document.getElementById('stage');
-const pts = new Map(); let drag = null, pinch = null;
-function toolTile(p) {
-  const t = app.ui.tool; if (!p || !t || !t.build) return null;
-  const n = STRUCTS[t.build].size, o = (n - 1) / 2;
-  return { x: Math.round(p.x - o), y: Math.round(p.y - o) };
-}
-function refreshGhost() {
-  const v = app.view, t = app.ui.tool, h = app.ui.hover; if (!v) return;
-  if (app.s && t && t.build && h) { const q = toolTile(h); v.ghost({ key: t.build, x: q.x, y: q.y, ok: canBuild(app.s, app.game.map, t.build, q.x, q.y).ok }); }
-  else if (t && t.build && app.s) v.ghost({ key: t.build, x: null, y: null, ok: false });
-  else v.ghost(null);
-  if (app.s && t && t.ability && h) v.aim({ x: h.x, y: h.y, r: ABILITIES[t.ability].radius, color: 0x3dffa2 }); else v.aim(null);
-}
 const playing = () => app.game && !app.screens.open;
-function click(e) {
-  const p = app.view.pick(e.clientX, e.clientY); if (!p) return;
-  const t = app.ui.tool, touch = e.pointerType !== 'mouse';
-  if (t && t.build) {
-    const q = toolTile(p), was = app.ui.hover && toolTile(app.ui.hover);
-    if (touch && !(was && was.x === q.x && was.y === q.y && app.ui.armed)) { app.ui.hover = p; app.ui.armed = true; refreshGhost(); return; }   // first tap aims, second builds
-    app.ui.armed = false;
-    const r = app.do({ type: 'build', key: t.build, x: q.x, y: q.y });
-    if (r.ok && !e.shiftKey && !touch && !canAfford(t.build)) app.setTool(null);
-    refreshGhost(); return;
-  }
-  if (t && t.ability) { const r = app.do({ type: 'ability', key: t.ability, x: p.x, y: p.y }); if (r.ok) app.setTool(null); return; }
-  if (p.struct !== null && p.struct !== undefined && p.struct !== 0) { app.select(p.struct === app.ui.sel ? null : p.struct); app.audio.ui('select'); return; }
-  if (app.ui.sel !== null) { app.select(null); return; }
-  if (touch) app.do({ type: 'hero', x: p.x, y: p.y });
-}
-const canAfford = key => { const s = app.s; return STRUCTS[key].lv[0].cost.cash <= s.cash; };
-
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => {
-  app.audio.unlock(); if (!playing()) return;
-  try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
-  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; drag = null; }
-  else drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, button: e.button };
-});
-canvas.addEventListener('pointermove', e => {
-  if (!playing()) return;
-  const q = pts.get(e.pointerId); if (q) { q.x = e.clientX; q.y = e.clientY; }
-  if (pinch && pts.size === 2) {
-    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-    app.view.cam.zoom(d / pinch.d); app.view.cam.pan(x - pinch.x, y - pinch.y); pinch = { d, x, y }; return;
-  }
-  if (drag) {
-    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > (e.pointerType === 'mouse' ? 5 : 10)) drag.moved = true;
-    if (drag.moved) { if (drag.button === 1 || (e.shiftKey && !app.ui.tool)) app.view.cam.rotate((e.clientX - drag.lx) * 0.005); else app.view.cam.pan(e.clientX - drag.lx, e.clientY - drag.ly); }
-    drag.lx = e.clientX; drag.ly = e.clientY;
-  }
-  if (e.pointerType === 'mouse') { app.ui.hover = app.view.pick(e.clientX, e.clientY); refreshGhost(); }
-});
-function up(e) {
-  pts.delete(e.pointerId);
-  if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }
-  const d = drag; drag = null;
-  if (!d || d.moved || !playing() || e.type === 'pointercancel') return;
-  if (d.button === 2) {
-    if (app.ui.tool) app.setTool(null);
-    else { const p = app.view.pick(e.clientX, e.clientY); if (p) app.do({ type: 'hero', x: p.x, y: p.y }); }
-  } else if (d.button === 0) click(e);
-}
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag) { app.ui.hover = null; refreshGhost(); } });
-canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing()) app.view.cam.zoom(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
+app.hand = createInput(app, canvas);   // what the player is holding over the lawn, and how
 
 // A second click, or a key still held down, belongs to the screen it was meant for and not to whatever has just replaced it.
 // Without this, folding the paper with a double click also answers the caller behind it.
-let clicked = null;
+let clicked = null, tapped = null;
 addEventListener('click', e => {
-  const at = (e.target.closest && e.target.closest('.sc')) || null, stray = e.detail > 1 && at && clicked && at !== clicked;
+  const at = (e.target.closest && e.target.closest('.sc')) || null, stray = (e.detail > 1 && at && clicked && at !== clicked) || hasty(e, at);
   if (stray) { e.stopPropagation(); e.preventDefault(); } else clicked = at;
 }, true);
+/** The same for a thumb, which drums: on a phone whatever comes next comes up in the same place, and it is usually a button that cannot be taken back. */
+function hasty(e, page) {
+  if (!e.detail || !app.hand.touch) return false;
+  const b = e.target.closest('button') || e.target, q = tapped, now = e.timeStamp;      // when it was meant, not when we got round to it
+  if (page && page.born && now - page.born < 400) return true;                    // it came up under the finger
+  if (q && b !== q.b && b.tagName === 'BUTTON' && now - q.t < (b.classList.contains('night-btn') ? 900 : 420) && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 40) { q.t = now; return true; }
+  tapped = { b, t: now, x: e.clientX, y: e.clientY }; return false;
+}
 addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && app.screens && app.screens.open) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 // A control that was clicked gives the keyboard back to the lawn; otherwise Space presses it again instead of stopping the clock, and Tab walks the buttons.
@@ -296,13 +243,33 @@ app.togglePause = () => { if (app.ui.speed) { lastSpeed = app.ui.speed; app.setS
 app.cast = key => { if (ABILITIES[key].target === 'none') return app.do({ type: 'ability', key }); app.setTool(app.ui.tool && app.ui.tool.ability === key ? null : { ability: key }); };
 
 // ───────────────────────── The loop ─────────────────────────
+const pacer = createPacer(), parlour = document.getElementById('screens');
+const premises = createPlatform({ settled: () => app.view && app.view.resize(), touched: pacer.nudge });
+/**
+ * How often to draw, in frames a second; 0 is as often as the screen will have it, which is what a desk gets.
+ * In the hand: 60 while there is anything to follow, 30 while there is not, and hardly at all behind a page that covers the lawn.
+ */
+function pace() {
+  const v = app.view, held = premises.hand.held, save = app.profile.settings.battery; if (v.curtain || !(held || save)) return 0;
+  const page = parlour.lastElementChild, c = page && page.classList, top = save ? 30 : 60;
+  if (c && !v.fresh && (c.contains('sc-card') || c.contains('sc-scrim'))) return c.contains('sc-end') || c.contains('sc-event') ? 20 : 12;
+  if (v.restless) return top;
+  if (c) return 30;                                                          // the title's film, or a conversation with the lawn behind it
+  return performance.now() - premises.hand.at < 1500 || (app.s && app.s.phase === 'night' && app.ui.speed) ? top : 30;
+}
+let thrift = app.profile.settings.battery;
+/** Settings that somebody else has to be told about. Safe to call at any time; the loop notices the battery by itself. */
+app.applySettings = () => { const st = app.profile.settings; thrift = st.battery; app.audio.setMusic(st.music); app.audio.setSfx(st.sfx); app.view.quality(st.quality); };
+
 let last = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  const fps = pace(); if (!pacer.beat(now, fps)) return;
+  if (thrift !== app.profile.settings.battery) app.applySettings();
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
   try {
     let run = 0;
-    if (app.game && !app.screens.open) {
+    if (app.game && !app.screens.open && !app.view.lost) {
       const sp = app.s.phase === 'day' ? 1 : app.ui.speed;
       acc += dt * sp;
       const cap = now + 40;   // never let a slow machine spiral
@@ -310,25 +277,44 @@ function frame(now) {
     }
     if (app.game) { const ev = app.game.events.splice(0); for (const e of ev) { try { onEvent(e); } catch (x) { report(x); } } }
     if (held.size) { const v = 700 * dt; app.view.cam.pan((held.has('ArrowLeft') ? v : 0) - (held.has('ArrowRight') ? v : 0), (held.has('ArrowUp') ? v : 0) - (held.has('ArrowDown') ? v : 0)); }
-    app.view.frame(app.game && (app.screens.open || (app.s.phase === 'night' && !app.ui.speed)) ? dt * 0.0001 : dt, app.game ? acc / DT : 0, dt);
+    app.view.frame(app.game && (app.screens.open || (app.s.phase === 'night' && !app.ui.speed)) ? dt * 0.0001 : dt, app.game ? acc / DT : 0, dt, fps ? 1000 / fps : undefined);
+    premises.awake(!!(app.game && app.s.phase === 'night' && app.ui.speed && !app.screens.open));
     app.audio.update(dt, app.s);
     app.emit('frame', dt);
   } catch (e) { report(e); }
 }
 
-addEventListener('resize', () => app.view && app.view.resize());
-document.addEventListener('visibilitychange', () => { if (document.hidden && app.game) { autosave(); if (app.s.phase === 'night' && app.ui.speed) app.togglePause(); } });
-addEventListener('pagehide', autosave);
+/** The page has been put in a pocket. It may never be told anything else, so whatever matters is done now. */
+function pocketed() { if (!app.game) return; autosave(); if (app.s.phase === 'night' && app.ui.speed) app.togglePause(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pocketed(); else pacer.nudge(); });
+addEventListener('pagehide', pocketed); document.addEventListener('freeze', pocketed);
+
+// The stage can be taken away for good (a telephone short of memory). The evening has been kept; offer the way back to it.
+let dark = 0;
+canvas.addEventListener('webglcontextlost', () => { clearTimeout(dark); pocketed(); const ask = () => { if (!app.view || !app.view.lost) return; if (document.hidden) { dark = setTimeout(ask, 1000); return; } notice('The lamps have gone out', 'Something else on this machine wanted the current. The evening has been kept.', ['Relight them', () => location.reload()]); }; dark = setTimeout(ask, 4000); });
+canvas.addEventListener('webglcontextrestored', () => { clearTimeout(dark); if (relit) { relit.remove(); relit = null; } });
+let relit = null;
+/** The page itself speaking, when nothing else can: before the lamps are lit, or after they have failed. */
+function notice(title, text, act) {
+  const b = document.getElementById('boot') || Object.assign(document.createElement('div'), { id: 'boot' }); b.className = ''; b.replaceChildren();
+  const p = (t, c) => { const n = document.createElement('p'); n.textContent = t; if (c) n.className = c; b.append(n); }; p(title, 'display'); p(text);
+  if (act) { const k = Object.assign(document.createElement('button'), { className: 'go', textContent: act[0], onclick: act[1] }); b.append(k); relit = b; }
+  document.body.append(b);
+}
+/** Say what is being done, and let it be read before doing it. */
+const saying = t => { const p = document.querySelector('#boot p:last-of-type'); if (p) p.textContent = t; return new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 120); }); };
 
 async function boot() {
   app.audio = createAudio(app);
   app.audio.setMusic(app.profile.settings.music); app.audio.setSfx(app.profile.settings.sfx);
+  await saying('Hanging the moon…');
   app.view = createView(canvas, app);
   app.view.quality(app.profile.settings.quality);
+  await saying('Letting in the band…');
   app.hud = createHUD(document.getElementById('hud'), app);
   app.screens = createScreens(document.getElementById('screens'), app);
   globalThis.claude?.hot?.snapshot?.(() => ({ profile: app.profile }));
-  try { await document.fonts.ready; } catch { /* fallbacks will do */ }
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* fallbacks will do */ }
   app.quitToTitle();
   requestAnimationFrame(frame);
   document.getElementById('boot').classList.add('gone');
@@ -336,6 +322,5 @@ async function boot() {
 }
 boot().catch(e => {
   console.error(e);
-  const b = document.getElementById('boot');
-  b.innerHTML = '<p class="display">The lamps won’t light</p><p>This entertainment needs WebGL. Try another browser, or switch on hardware acceleration.</p>';
+  notice('The lamps won’t light', 'This entertainment needs WebGL. Try another browser, or switch on hardware acceleration.');
 });

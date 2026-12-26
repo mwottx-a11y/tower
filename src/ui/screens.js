@@ -23,7 +23,6 @@ const nf = new Intl.NumberFormat('en-US');
 const usd = v => (v < -0.5 ? '−$' : '$') + nf.format(Math.abs(Math.round(v)) || 0);
 const plural = (n, one, many = one + 's') => `${nf.format(n)} ${n === 1 ? one : many}`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const touch = () => matchMedia('(hover: none)').matches;      // no mouse: say "tap", and leave the keys out of it
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 /** Straight quotes in the data become printers' quotes on the page. */
 const curl = t => String(t).replace(/(^|[\s(—])"/g, '$1“').replace(/"/g, '”').replace(/(\w)'(\w)/g, '$1’$2').replace(/'/g, '’');
@@ -47,6 +46,7 @@ const ico = (name, size) => el('span.sc-ico', { html: iconMarkup(name, { size })
 
 export function createScreens(root, app) {
   const layers = { base: null, over: null };
+  const touch = () => (app.hand ? app.hand.touch : matchMedia('(hover: none)').matches);      // a finger spoke last: say "tap", and leave the keys out of it
   keepInView(app);
   const sound = n => { try { app.audio && app.audio.ui && app.audio.ui(n); } catch { /* silence is fine */ } };
 
@@ -63,7 +63,7 @@ export function createScreens(root, app) {
     clear(layer); if (layer === 'base') clear('over');
     node.setAttribute('role', 'dialog'); node.setAttribute('aria-modal', 'true'); node.setAttribute('aria-label', o.label || 'Old Money Never Dies');
     node.tabIndex = -1; node.classList.add('sc');
-    root.append(node); layers[layer] = { node, from, ...o };
+    node.born = performance.now(); root.append(node); layers[layer] = { node, from, ...o };
     root.classList.add('sc-open');
     const f = o.focus || node.querySelector('button.go:not(:disabled)') || node.querySelector('button:not(:disabled)') || node;
     try { f.focus({ preventScroll: true }); } catch { /* detached */ }
@@ -367,6 +367,7 @@ export function createScreens(root, app) {
       const out = el('output.num', Math.round(st[key] * 100) + '%');
       return el('label.sc-field', el('span', label), el('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(st[key] * 100), 'aria-label': label, on: { input: e => { st[key] = e.target.value / 100; out.textContent = e.target.value + '%'; set(st[key]); }, change: () => { app.saveProfile(); if (key === 'sfx') sound('click'); } } }), out);
     };
+    const tick = (label, on, set, note) => { const box = el('input', { type: 'checkbox', on: { change: e => { set(e.target.checked); app.saveProfile(); } } }); box.checked = on; return el('label.sc-field.sc-check', el('span', label, note && el('small', note)), box); };
     const shake = el('input', { type: 'checkbox', on: { change: e => { st.shake = e.target.checked; app.saveProfile(); } } }); shake.checked = st.shake;
     const reset = el('div.sc-reset');
     const calmReset = () => reset.replaceChildren(el('span', el('b', 'Progress'), el('small', 'Stars, Pages, books, and the evening in progress')), btn('Forget everything', askReset, 'bad'));
@@ -381,7 +382,11 @@ export function createScreens(root, app) {
     const body = [
       slider('Music', 'music', v => app.audio && app.audio.setMusic(v)), slider('Sound', 'sfx', v => app.audio && app.audio.setSfx(v)),
       el('div.sc-field', el('span', 'Picture'), segmented('Picture quality', [['auto', 'Auto'], ['low', 'Plain'], ['medium', 'Handsome'], ['high', 'Lavish']], st.quality, v => { st.quality = v; app.saveProfile(); app.view && app.view.quality && app.view.quality(v); })),
-      el('label.sc-field.sc-check', el('span', 'Shake the picture when something explodes'), shake), reset];
+      el('label.sc-field.sc-check', el('span', 'Shake the picture when something explodes'), shake),
+      // only where there is something to shake: a glass one touches, on a machine with a motor in it
+      navigator.vibrate && (navigator.maxTouchPoints > 0 || touch()) ? tick('Vibrate', st.haptics !== false, v => { st.haptics = v; if (v) navigator.vibrate(18); }, 'A tremor in the hand when something is built, or lost') : null,
+      tick('Save the battery', !!st.battery, v => { st.battery = v; app.applySettings && app.applySettings(); }, 'Plainer light, and fewer pictures a second'),
+      tick('Nick’s advice', app.profile.tutorial !== false, v => { app.profile.tutorial = v; app.profile.nick = {}; }, 'Through the first few nights in West Egg'), reset];
     const foot = playing ? [btn('Leave for the title', () => app.quitToTitle(), '', 'back'), app.s.phase === 'night' ? btn('Begin the night again', () => {
       const r = app.do({ type: 'retry' }); if (!r.ok) return;
       app.game.told = app.s.night; close(); app.view.load(app.s); app.audio.mood('day'); app.emit('start'); app.emit('ui');
@@ -407,11 +412,11 @@ export function createScreens(root, app) {
     guests: ['The guest list', () => el('div.sc-guests', ENEMY_KEYS.map(k => { const d = ENEMIES[k], r = Object.entries(d.res || {}).sort((a, b) => b[1] - a[1]), weak = r.filter(x => x[1] > 1.1).slice(0, 2).map(x => DMG[x[0]]), hard = r.filter(x => x[1] < 0.8).map(x => DMG[x[0]]);
       return el('article' + (d.boss ? '.boss' : ''), ico('enemy.' + k, 40), el('div', el('b', d.name), el('p.prose', curl(d.blurb)), el('p', curl(d.tip)), el('small', weak.length ? `Dislikes ${weak.join(' and ')}. ` : '', hard.length ? `Indifferent to ${hard.join(' and ')}.` : ''))); }))],
     hands: ['The controls', () => touch() ? [
-      el('dl.sc-touch', [['Tap the lawn', 'Mr. Gatsby walks there.'], ['Tap a building', 'See to it: improve it, tell it where to aim, or sell it.'], ['Choose, tap, tap', 'To build, choose from the tray. The first tap on the lawn aims, the second builds.'], ['Drag', 'Move about.'], ['Pinch', 'Look closer, or stand further off.'], ['Hold', 'Rest a finger on anything in the tray to read what it does.'], ['Tap the paper', 'The cream slip unfolds into tonight’s guest list.']].map(([k, v]) => [el('dt', k), el('dd', v)])),
-      el('p.prose', 'After dark he has four accomplishments. Tap one, then tap the lawn where it is wanted.'),
+      el('dl.sc-touch', [['Pull up a card', 'To build, drag it out of the tray and over the lawn, and let go. After dark it waits for you to press Build.'], ['Or tap it', 'Then tap the lawn, push it about until you are satisfied, and press Build.'], ['Tap the lawn', 'Mr. Gatsby walks there.'], ['Tap a building', 'See to it: improve it, tell it where to aim, or sell it.'], ['Drag', 'Move about.'], ['Pinch', 'Look closer, or stand further off.'], ['Tap twice', 'Look closer at that spot. Twice again to stand back.'], ['Hold', 'Rest a finger on anything in the tray to read what it does.'], ['Tap the paper', 'The cream slip unfolds into tonight’s guest list.'], ['Flick down', 'Send a sheet back where it came from, by its heading.']].map(([k, v]) => [el('dt', k), el('dd', v)])),
+      el('p.prose', 'After dark he has four accomplishments. Drag one onto the lawn and let go where it is wanted, or tap it and then tap the lawn. On a phone the tray is put away at dusk; Build brings it back.'),
       el('div.sc-arts', Object.entries(ABILITIES).map(([k, a]) => el('div', ico('abil.' + k, 34), el('span', el('b', a.name), el('small', curl(a.blurb))))))]
-      : [el('dl.sc-keys', [['Left click', 'Build, select, or aim'], ['Right click', 'Put the tool away, or send Gatsby walking'], ['Wheel, drag', 'Zoom, and move about. Hold Shift and drag to turn'], ...Object.values(ABILITIES).map(a => [a.key, a.name]), ['Space', 'Pause'], ['+ and −', 'Faster, slower'], ['N', 'Call for the night'], ['Tab', 'The Exchange'], ['P', 'Tonight’s party'], ['U, X', 'Upgrade, sell what is selected'], ['Shift + click', 'Build another of the same'], ['Esc', 'Put it down, or come here']].map(([k, v]) => [el('dt', el('kbd', k)), el('dd', v)])),
-      el('p.prose', 'On a touch screen: tap to aim a building and tap again to place it, drag to move, pinch to zoom, tap the lawn to send Mr. Gatsby.')]],
+      : [el('dl.sc-keys', [['Left click', 'Build, select, or aim. What you are building stays in hand while there is money for another'], ['Right click', 'Put the tool away, or send Gatsby walking'], ['Wheel, drag', 'Zoom, and move about. Hold Shift and drag to turn'], ...Object.values(ABILITIES).map(a => [a.key, a.name]), ['Space', 'Pause'], ['+ and −', 'Faster, slower'], ['N', 'Call for the night'], ['Tab', 'The Exchange'], ['P', 'Tonight’s party'], ['B', 'Turn the tray over'], ['Arrows, Enter', 'Carry what is in hand, and set it down. Empty-handed, the arrows move the view'], [', and .', 'Step through your buildings'], ['U, X', 'Upgrade, sell what is selected'], ['Shift + click', 'Build, and keep hold of it though the money is gone'], ['Esc', 'Put it down, or come here']].map(([k, v]) => [el('dt', el('kbd', k)), el('dd', v)])),
+      el('p.prose', 'On a touch screen: drag a card from the tray onto the lawn, or tap one, tap the lawn and press Build. Drag to move, pinch to look closer, and tap the lawn to send Mr. Gatsby.')]],
   };
   function help() {
     const body = el('div.sc-page', { role: 'tabpanel', tabindex: '0' }), tabs = el('div.sc-tabs', { role: 'tablist' });

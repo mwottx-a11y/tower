@@ -1,7 +1,7 @@
 // Nick's assistance. A light, skippable run of remarks through the first four nights of West Egg.
 // Each step watches the state (never the clock), points at the control it is talking about, and retires
 // when the player has actually done the thing. Nothing here blocks play or takes a click away from the board.
-import { h, set, cls, css, show, clamp, money } from './hud/dom.js';
+import { h, ico, set, cls, css, show, clamp, money } from './hud/dom.js';
 import { TOUCH } from './hud/placing.js';
 import { stored, costOf, forecast } from './hud/facts.js';
 import { pourable } from './hud/social.js';
@@ -67,59 +67,89 @@ export function createTutorial(app, hud) {
   const plain = s => s.structs.find(q => q.key === 'champagne' && q.lvl === 1);
   const improving = s => { const q = s.structs.find(x => x.id === app.ui.sel); return q && q.kind === 'tower' && q.lvl === 1 ? { el: A.insp.upgrade() } : { world: { x: plain(s).cx, y: plain(s).cy } }; };
 
+  // How a thing is done, by finger or by mouse. (src/input.js is the authority on both.)
+  const by = (touch, mouse) => (TOUCH ? touch : mouse);
+
+  // gist: the same in half a dozen words, for the slip he leaves on a small screen when he has finished talking.
   // when: is it time?  done: has it been done?  at: where to point.  note: a remark with a button, for things there is nothing to do about.
   // The order is the order in which a sensible person would spend the money; dev/first/nick.mjs plays it to the letter, and wins.
   const STEPS = [
     { id: 'cork', when: s => day(s) && lots(s, 'champagne'), done: has('champagne'), at: place('champagne'),
-      text: 'They come ashore at the jetty and walk up that road, and they must not reach the house. Take a Champagne Battery from the tray, and set it by a bend, where it can see two stretches of road at once.' },
+      gist: 'A Champagne Battery, by a bend',
+      text: 'They come ashore at the jetty and walk up that road, and they must not reach the house. ' + by('Drag a Champagne Battery up out of the tray, and let go of it beside a bend, where it can see two stretches of road at once. Or tap the card, tap the lawn, and press Build.', 'Take a Champagne Battery from the tray, and set it by a bend, where it can see two stretches of road at once.') },
     { id: 'corks', note: true, when: s => day(s) && s.night === 1 && lots(s, 'champagne'), done: s => count(s, 'champagne') > 2 || s.phase === 'night', at: place('champagne'),
+      gist: 'Two more, within sight of the first',
       text: 'One battery is a gesture. Three is a policy. Keep them within sight of one another. Anything built by day may be sold back that same day for the full price.' },
     { id: 'walk', note: true, start: () => { if (app.ui.tool) app.setTool(null); }, when: s => day(s) && s.night === 1, done: s => strolled(s) || s.night > 1, at: s => ({ world: stand(s) }),
-      text: (TOUCH ? 'Mr. Gatsby will help, if he is told where to stand. Tap' : 'Mr. Gatsby will help, if he is told where to stand. Right-click') + ' the lawn beside your batteries. He carries a silver revolver, and they fire faster when he is looking.' },
+      gist: by('Tap the lawn to send Mr. Gatsby', 'Right-click the lawn to send Mr. Gatsby'),
+      text: 'Mr. Gatsby will help, if he is told where to stand. ' + by('Tap', 'Right-click') + ' the lawn beside your batteries. He carries a silver revolver, and they fire faster when he is looking.' + by(' Tap the lawn twice to look closer, and twice again to stand back.', '') },
     { id: 'night', when: s => s.phase === 'day' && s.night === 1, done: s => s.phase === 'night' || s.night > 1, at: () => ({ el: A.night }),
+      gist: 'Read the list, then let night fall',
       text: 'The guest list says who is coming. Choose a name, and it will tell you what they dislike. When you are ready, let night fall. There is no hurry. They have been dead for years.' },
     { id: 'smile', when: s => s.phase === 'night' && s.charm >= ABILITIES.smile.cost && s.abil.smile.cd <= 0 && s.enemies.filter(e => !e.boss && e.d > 16).length >= 3, done: s => s.abil.smile.cd > 0, at: s => (app.ui.tool && app.ui.tool.ability === 'smile' ? { world: crowd(s) } : { el: A.ability('smile') }),
-      text: 'Now would be a moment for the smile. ' + (TOUCH ? 'Touch it,' : 'Press Q, or click it,') + ' then choose the thick of them. They turn round and walk the other way. I have felt it myself.' },
+      gist: 'The smile, where they are thickest',
+      text: 'Now would be a moment for the smile. ' + by('Drag it onto the thick of them and let go.', 'Press Q, or click it, then choose the thick of them.') + ' They turn round and walk the other way. I have felt it myself.' },
     { id: 'leak', note: true, when: s => s.dream < s.dreamMax, done: () => false, at: () => ({ el: A.dream }),
+      gist: 'One got in. More guns.',
       text: 'One of them has got in. Everyone who does puts out a little of the green light, and when it is dark the summer is over. It does not come back by itself. More guns, I think, before more of anything else.' },
     { id: 'dish', when: s => day(s, 2) && lots(s, 'moondish'), done: has('moondish'), at: place('moondish'),
+      gist: 'A Moon Dish, near the house',
       text: 'Corks amuse them. Moonlight kills them, once it is bottled. Under Industry there is a Moon Dish, to catch it. Put it near the house; beside the pool it gathers half as much again.' },
     { id: 'still', when: s => day(s, 2) && count(s, 'moondish') > 0 && lots(s, 'still'), done: has('still'), at: place('still'),
+      gist: 'A Copper Still, beside the dish',
       text: 'Now a Copper Still, to make the moonlight into moonshine. The brass tubes find their own way between things that stand close enough, and carry the quarts down to our cellar.' },
     { id: 'watch', note: true, when: s => s.phase === 'night' && s.ledger.made && s.ledger.made.shine >= 2, done: () => false, at: () => ({ el: A.good('shine') }),
+      gist: 'Moonlight in, moonshine out',
       text: 'There. Moonlight in, moonshine out, and the quarts are ours. The whole business is what one does with them: feed them to the guns, pour them for guests, or sell them. If the still stands idle, it wants another dish.' },
     { id: 'sell', when: s => day(s, 3) && stored(s, 'shine') >= 12, done: s => !!(s.ledger.sold && s.ledger.sold.shine > 0), at: inExchange('goods', () => A.ex.sell('shine')),
+      gist: 'Sell a few quarts at the Exchange',
       text: 'Those quarts are money. The Exchange buys anything you make, day or night. Sell a few and watch the price dip; it comes back if you leave it alone. Keep ten or so. You will see why.' },
     { id: 'beam', when: s => day(s, 2) && count(s, 'still') > 0 && lots(s, 'moonbeam'), done: has('moonbeam'), at: place('moonbeam'),
+      gist: 'A Moonbeam Projector, in sight of the road',
       text: 'This is why. A Moonbeam Projector burns moonshine, and moonshine burns Old Money, who otherwise grow richer with every step. Put it in sight of the road, where the brass tubes can reach it.' },
     { id: 'improve', when: s => day(s, 3) && !!plain(s) && lots(s, 'champagne') && count(s, 'moonbeam') > 0, done: s => s.structs.some(q => q.kind === 'tower' && q.lvl > 1), at: improving,
-      text: 'A thing need not stay as it was built. Choose a battery on the lawn and improve it. It takes no more room, and it tells you what you will get before it takes the money.' },
+      gist: by('Tap a battery, and improve it', 'Choose a battery, and improve it'),
+      text: 'A thing need not stay as it was built. ' + by('Tap', 'Choose') + ' a battery on the lawn and improve it. It takes no more room, and it tells you what you will get before it takes the money.' },
     { id: 'band', when: s => day(s, 3) && lots(s, 'orchestra'), done: has('orchestra'), at: place('orchestra'),
+      gist: 'An orchestra, where your batteries look',
       text: 'An orchestra has arrived. The dead cannot hear a saxophone without dancing to it, and while they dance they do not walk. Put it where your batteries already look.' },
     { id: 'bar', when: s => day(s, 3) && count(s, 'still') > 0 && (count(s, 'moonbeam') > 0 || s.night >= 4) && lots(s, 'speakeasy'), done: has('speakeasy'), at: place('speakeasy'),
+      gist: 'A Speakeasy, to sell by night',
       text: 'You need not sell by hand. A Speakeasy takes quarts from the cellar all night, at a third more than the Exchange will give. It is a drug-store, if anybody asks.' },
     { id: 'heat', note: true, when: s => s.heat >= 2, done: () => false, at: () => ({ el: A.heat }),
+      gist: 'Heat brings Agents',
       text: 'Somebody has asked. Every sale at the bar adds a little heat, and every thirty degrees of it sends an Agent up the road with a padlock. The Commissioner can be soothed, at the Exchange, for a price.' },
     { id: 'party', when: s => day(s, 4) && pourable(s) >= 4, done: s => s.party > 0, at: () => (app.ui.panel === 'party' ? { el: A.card(1) } : { el: A.party }),
+      gist: 'Perhaps a party',
       text: 'You might give a party. The tips are handsome, provided there is something to pour. It also brings more of them, in better health. That is rather the idea.' },
     { id: 'short', when: s => day(s, 4) && s.cash >= 30 && forecast(s).some(g => g.key === 'oldmoney' || g.key === 'flapper'), done: s => s.stock.EGG.pos < 0, at: inExchange('shares', () => (app.ui.sym && app.ui.sym !== 'EGG' ? A.ex.sym('EGG') : A.ex.short())),
+      gist: 'Sell East Egg short',
       text: 'I am in the bond business, so take this as advice. Many on tonight’s list are shareholders in East Egg, and the shares fall when the shareholders do. Sell it short now. Buy it back after the funeral.' },
     { id: 'cover', when: s => day(s, 5) && s.stock.EGG.pos < 0, done: s => s.night >= 5 && s.stock.EGG.pos >= 0, at: inExchange('shares', () => (app.ui.sym && app.ui.sym !== 'EGG' ? A.ex.sym('EGG') : A.ex.cover())),
-      text: s => { const q = s.stock.EGG, at = Math.abs(q.cost / q.pos); return `You sold East Egg at ${money(at, 2)}, and this morning it stands at ${money(q.p, 2)}. ${q.p < at ? 'Buy it back, and the difference is yours. That is the whole of the art.' : 'One does not always win. Buy it back before it climbs, or hold your nerve until tomorrow.'}`; } },
+      gist: 'Buy East Egg back', text: s => { const q = s.stock.EGG, at = Math.abs(q.cost / q.pos); return `You sold East Egg at ${money(at, 2)}, and this morning it stands at ${money(q.p, 2)}. ${q.p < at ? 'Buy it back, and the difference is yours. That is the whole of the art.' : 'One does not always win. Buy it back before it climbs, or hold your nerve until tomorrow.'}`; } },
     { id: 'bye', note: true, last: true, when: s => day(s, 4) && (s.night > 4 || s.stock.EGG.pos >= 0), done: () => false, at: () => null,
+      gist: 'That is everything I know',
       text: 'That is everything I know, and some of it I only suspect. You will manage. If you want me I shall be over here, reserving judgement.' },
   ];
   const crowd = s => { const e = s.enemies.slice().sort((a, b) => (b.d || 0) - (a.d || 0))[Math.min(2, s.enemies.length - 1)]; return e ? { x: e.x, y: e.y } : null; };
 
   // ───────────── Nick, and a brass hand ─────────────
   const face = h('span.face'); face.innerHTML = NICK;
-  const text = h('p.prose'), ok = h('button', { on: { click: () => { finish(cur); } } }, 'Very well');
+  const gist = h('span.gist'), text = h('p.prose'), ok = h('button', { on: { click: () => { finish(cur); } } }, 'Very well');
   const skip = h('button.quiet', { on: { click: () => stop() } }, 'I can manage, Nick');
-  const el = h('aside.hud-nick.lacq', { 'aria-label': 'Nick Carraway advises', 'aria-live': 'polite', hidden: true }, face, h('div', h('b.who', 'Nick Carraway'), text, h('div.nb', ok, skip)));
+  const el = h('aside.hud-nick.lacq', { 'aria-label': 'Nick Carraway advises', 'aria-live': 'polite', hidden: true }, face, h('div', h('b.who', 'Nick Carraway'), text, h('div.nb', ok, skip)), gist);
   const hand = h('div.hud-hand', { 'aria-hidden': 'true', hidden: true });
   hand.innerHTML = '<svg viewBox="0 0 40 56"><path d="M9 1h22v15H9z" fill="#141a2e" stroke="#e0b25a" stroke-width="1.5"/><path d="M8 14h24v6H8z" fill="#e0b25a"/><path d="M10 20h20c2.5 4 3.5 8 2.5 13-.6 3-2.5 4-4.5 4h-3.5v13.5a3.6 3.6 0 0 1-7.2 0V37c-4 0-7.3-2-7.8-6-.3-4-.3-8 .5-11z" fill="#fff4dc" stroke="#8d6227" stroke-width="1.3"/><path d="M24.5 37c0-4 .3-6-.5-8M28.5 36c0-3 0-5-.8-7M17.3 38c-.3-3 .2-6 1.7-8" fill="none" stroke="#b98d4a" stroke-width="1.2" stroke-linecap="round"/><circle cx="20" cy="17" r="1.3" fill="#7a1f3d"/></svg>';
 
-  let cur = null, target = null, ring = null, since = 0, said = '';
+  let cur = null, target = null, ring = null, since = 0, said = '', slim = false, until = 0;
+  // On a small screen he covers the lawn he is talking about. So he says his piece, and then leaves his card; and he leaves it at once if the lawn is touched.
+  const small = () => innerWidth < 1100;
+  function fold(on) { slim = on; cls(el, 'slim', on); el.setAttribute('role', on ? 'button' : 'complementary'); if (on) { el.tabIndex = 0; el.setAttribute('aria-expanded', 'false'); } else { el.removeAttribute('tabindex'); el.removeAttribute('aria-expanded'); } }
+  const speak = extra => { fold(false); until = performance.now() + 4200 + text.textContent.length * 48 + extra; };
+  el.addEventListener('click', e => { if (!small()) return; if (slim) speak(6000); else if (!e.target.closest('button')) fold(true); });
+  el.addEventListener('keydown', e => { if (slim && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); speak(6000); } });
+  document.addEventListener('pointerdown', e => { if (cur && !slim && small() && e.target.id === 'stage' && performance.now() - since > 700) fold(true); }, true);
+
   const memo = () => app.profile.nick || (app.profile.nick = {});
   const enabled = () => app.profile.tutorial !== false && app.s && app.s.chapter === 'westegg' && !app.s.endless;
   function finish(st) { if (!st) return; memo()[st.id] = true; app.saveProfile && app.saveProfile(); cur = null; if (st.last) stop(); }
@@ -140,9 +170,9 @@ export function createTutorial(app, hud) {
       if (cur && cur.note && said !== s.night + s.phase) { finish(cur); if (app.profile.tutorial === false) return; }
       for (const q of STEPS) if (!m[q.id] && q !== cur && q.done(s)) m[q.id] = true;      // done without being asked
       if (cur && !cur.when(s) && now - since > 600) cur = null;
-      if (!cur) { const n = STEPS.find(q => !m[q.id] && q.when(s)); if (n) { cur = n; since = now; said = s.night + s.phase; if (n.start) n.start(); set(text, typeof n.text === 'function' ? n.text(s) : n.text); show(ok, !!n.note); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); } }
+      if (!cur) { const n = STEPS.find(q => !m[q.id] && q.when(s)); if (n) { cur = n; since = now; said = s.night + s.phase; if (n.start) n.start(); set(text, typeof n.text === 'function' ? n.text(s) : n.text); set(gist, n.gist); show(ok, !!n.note); speak(0); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); } }
       if (!cur) { hide(); return; }
-      show(el, true);
+      show(el, true); if (slim ? !small() : small() && now > until) fold(!slim);
       let a = null; try { a = cur.at(s); } catch { a = null; }
       target = a;
       const r = a && a.el ? a.el : null; if (ring !== r) { if (ring) ring.classList.remove('nicked'); ring = r; if (r) r.classList.add('nicked'); }
@@ -153,14 +183,16 @@ export function createTutorial(app, hud) {
       let x, y, up = false, side = false, back = false;
       if (target.el) {
         const b = target.el.getBoundingClientRect(); if (!b.width || (target.el.checkVisibility && !target.el.checkVisibility({ visibilityProperty: true }))) { show(hand, false); return; }
-        x = clamp(b.left + b.width / 2, 24, innerWidth - 24); up = b.top < 90; y = up ? b.bottom + 6 : b.top - 6;
-        if (target.el.classList.contains('tray-tab') && b.left > 64) { side = true; up = false; x = b.left - 5; y = b.top + b.height / 2; }      // the tabs are stacked: from above, one would seem to mean the other
+        up = b.top < 90; if (up && small()) { show(hand, false); return; }      // there he would be pointing across his own remarks; the ring will have to do
+        x = clamp(b.left + b.width / 2, 24, innerWidth - 24); y = up ? b.bottom + 6 : b.top - 6;
+        if (target.el.classList.contains('tray-tab')) { up = false; y = b.top + b.height / 2; if (b.left > 64) { side = true; x = b.left - 5; } else { back = true; x = b.right + 5; } }      // the tabs are stacked: from above, one would seem to mean the other
         else if (target.el.closest('.hud-insp') && b.right + 64 < innerWidth) { back = true; up = false; x = b.right + 5; y = b.top + b.height / 2; }                      // and here it would cover the very figures he is recommending
         const host = target.el.closest('.tray-row'); if (host) { const q = host.getBoundingClientRect(); x = clamp(x, q.left + 16, q.right - 16); if (innerWidth < 1100) y = b.top + b.height * 0.36; }      // in a narrow pane other buttons sit just above the tray
       } else if (target.world && app.view && app.view.project) {
+        if (app.hand && app.hand.touch && app.ui.hover) { show(hand, false); return; }      // the thing is being aimed, and two hands on it is one too many
         const p = app.view.project(target.world.x, target.world.y, 0); if (!p || p.behind) { show(hand, false); return; } x = p.x; y = p.y - 2;
       } else { show(hand, false); return; }
-      show(hand, true); cls(hand, 'up', up); cls(hand, 'side', side); cls(hand, 'back', back); css(hand, 'transform', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`);
+      show(hand, true); cls(hand, 'up', up); cls(hand, 'side', side); cls(hand, 'back', back); css(hand, 'translate', `${x.toFixed(0)}px ${y.toFixed(0)}px`);      // not transform, which `rotate` would turn along with him
     },
   };
 }

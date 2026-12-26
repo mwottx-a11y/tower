@@ -38,6 +38,13 @@ export function createTicker(app, tips) {
   const el = h('button.hud-tape', { 'aria-label': 'The ticker. Open the Exchange', on: { click: () => app.setPanel('exchange') } }, h('span.tape-head', ico('ui.exchange')), win);
   let x = 0, w = 0, right = 0, queue = [], turn = 0, idle = 6, last = {}, open = {}, said = {}, kills = 0, killsSaid = 0, hist = {};
   const bag = {};
+  // Widths are told to us once the page has been laid out. Asking for them (offsetWidth, clientWidth) makes the browser drop everything and lay it out on the spot.
+  let blind = 0;      // items on the tape whose length we have not been told
+  const rule = new ResizeObserver(es => { for (const e of es) {
+    if (e.target === win) { w = e.contentRect.width; continue; } const n = e.target; if (!n.isConnected) continue;
+    const q = e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].inlineSize : e.contentRect.width; if (n._w === undefined) { blind--; n._w = 0; } right += q - n._w; n._w = q;
+  } });
+  rule.observe(win);
   const line = (k, v = {}) => { let b = bag[k]; if (!b || !b.length) b = bag[k] = NEWS[k].slice().sort(() => Math.random() - 0.5); return b.pop().replace(/\{(\w+)\}/g, (_, q) => (v[q] ?? '')); };
   /** Offer a story. Each occasion rests a while before it is news again. */
   function news(k, v, rest = 14) { const t = performance.now() / 1000; if (said[k] && t - said[k] < rest) return; said[k] = t; const n = { text: line(k, v), k }; if (queue.length > 2) queue.splice(1, 1); queue.push(n); }
@@ -46,7 +53,7 @@ export function createTicker(app, tips) {
     const p = stock ? s.stock[k].p : s.price[k], was = stock ? s.stock[k].open : GOODS[k].base, d = p - was;
     return h('span.tk', h('b', stock ? k : GOODS[k].name), h('span.num', money(p, 2)), Math.abs(d) < 0.005 ? null : h('span.' + (d > 0 ? 'up' : 'down'), (d > 0 ? TICK.good : TICK.bad) + ' ' + trim(Math.abs(d), 2)));
   }
-  function push(n) { tape.append(n); right += n.offsetWidth; }
+  function push(n) { tape.append(n); blind++; rule.observe(n); }
   function feed(s) {
     const q = queue.shift();
     if (q) { push(h('span.tk.news.prose', q.text)); return; }
@@ -55,7 +62,7 @@ export function createTicker(app, tips) {
   }
   return {
     el, news,
-    reset() { tape.replaceChildren(); x = right = 0; queue = []; last = {}; open = {}; said = {}; kills = killsSaid = 0; },
+    reset() { for (const n of tape.children) rule.unobserve(n); tape.replaceChildren(); x = right = blind = 0; queue = []; last = {}; open = {}; said = {}; kills = killsSaid = 0; },
     handle(e, s) {
       const E = e.key && ENEMIES[e.key];
       switch (e.e) {
@@ -82,11 +89,10 @@ export function createTicker(app, tips) {
       for (const k of STOCK_KEYS) { const p = s.stock[k].p; if (hist[k] === undefined || s.phase !== 'night') { hist[k] = p; continue; } const r = p / hist[k]; if (r > 1.09 || r < 0.91) { hist[k] = p; news(r > 1 ? 'up' : 'down', { co: STOCKS[k].name, p: money(p, 2) }, 16); } }
     },
     frame(dt, s) {
-      if (!w || Math.random() < 0.01) w = win.clientWidth; if (!w) return;
-      let guard = 12; while (right + x < w + 160 && guard-- > 0) feed(s);
+      if (!w || (app.screens && app.screens.open)) return;      // put away, or behind a page
+      if (!blind && right + x < w + 160) for (let i = right ? 1 : 8; i > 0; i--) feed(s);
       x -= dt * (CALM ? 14 : 42);
-      const first = tape.firstChild;
-      if (first) { const fw = first._w || (first._w = first.offsetWidth); if (x < -fw) { first.remove(); x += fw; right -= fw; } }
+      const first = tape.firstChild, fw = first && first._w; if (fw && x < -fw) { rule.unobserve(first); first.remove(); x += fw; right -= fw; }
       tape.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
     },
   };
@@ -100,7 +106,7 @@ export function createToasts() {
   function toast(text, tone = 'info', icon) {
     if (!text) return;
     const now = performance.now(), dup = live.find(t => t.text === text);
-    if (dup) { dup.until = now + 3200; dup.n.classList.remove('again'); void dup.n.offsetWidth; dup.n.classList.add('again'); return; }
+    if (dup) { dup.until = now + 3200; if (!CALM) dup.n.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)', offset: 0.35 }, { transform: 'scale(1)' }], 260); return; }
     if (now - (seen.get(text) || -1e9) < 1200) return; seen.set(text, now); if (seen.size > 40) seen.clear();
     const n = h('div.toast.' + tone, ico(icon || ICON[tone] || ICON.info), h('span', text)), t = { n, text, until: now + 2600 + text.length * 38 };
     n.addEventListener('click', () => drop(t)); el.append(n); live.push(t); if (live.length > 3) drop(live[0]);

@@ -31,6 +31,32 @@ export function thumb(key, branch) {
   return box;
 }
 
+/**
+ * Dragged out of the HUD by a finger. go(e) is called once, when it is plain that the thing is being picked up and not merely touched.
+ * up: only a pull upwards counts, because sideways the row is being scrolled (where it can be, the browser has first refusal: see touch-action).
+ */
+function liftable(app, el, up, go) {
+  let at = null, lost = null, led = false, held = null, steep = 0.6;
+  el.addEventListener('pointerdown', e => { lost = held = null; led = false; if (up) steep = el.parentNode.scrollWidth > el.parentNode.clientWidth + 4 ? 1 : 0.6; at = e.pointerType === 'mouse' ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointermove', e => {
+    if (!at || e.pointerId !== at.id) return; const dx = e.clientX - at.x, dy = e.clientY - at.y;
+    if (Math.hypot(dx, dy) < 9 || (up && -dy < Math.abs(dx) * steep)) return; held = at; at = null; go(e);
+  });
+  el.addEventListener('pointerup', () => { at = null; });
+  // The browser may decide a slanting pull is a scroll just after we have decided it is not, and before the lawn has been given the finger. Then it tells
+  // us and nobody else, so the thing has to be put back from here.
+  el.addEventListener('pointercancel', e => { if (held && held.id === e.pointerId) { at = held; app.hand.lead({ type: 'pointercancel', pointerId: held.id }); } lost = up && at; at = held = null; });
+  if (!up) return;
+  // A pull across and then up begins as a scroll, and the browser stops sending pointer events. It still sends touches, so if
+  // the finger leaves by the top of the tray after all, the card goes with it. On its side a phone is mostly such pulls. (By a good margin: a thumb flicks in arcs.)
+  const as = (t, e, type) => ({ type, pointerId: 'led', clientX: t.clientX, clientY: t.clientY, timeStamp: e.timeStamp });
+  el.addEventListener('touchmove', e => {
+    const t = e.targetTouches[0]; if (!t) return;
+    if (led) app.hand.lead(as(t, e, 'pointermove')); else if (lost && t.clientY < el.parentNode.getBoundingClientRect().top - 28) { lost = null; led = true; go(as(t, e, 'pointermove')); }
+  }, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, e => { lost = null; if (!led || e.targetTouches.length) return; led = false; app.hand.lead(as(e.changedTouches[0], e, n === 'touchend' ? 'pointerup' : 'pointercancel')); });
+}
+
 /** The full card for something not yet built. */
 function card(app, key) {
   const s = app.s, d = STRUCTS[key], row = d.lv[0], cost = costOf(s, key), kids = [];
@@ -72,13 +98,13 @@ export function createTray(app, tips) {
     for (const k in tabs) attr(tabs[k], 'aria-selected', String(k === tab));
     attr(row, 'aria-label', tab === 'tower' ? 'Violence' : 'Industry'); row.replaceChildren(...order[tab].map(k => items[k].el)); row.scrollLeft = 0; swell();
   }
-  const swell = () => { cls(row, 'more', row.scrollWidth > row.clientWidth + row.scrollLeft + 4); };
+  const swell = () => { css(row, 'touch-action', row.scrollWidth > row.clientWidth + 4 ? 'pan-x' : 'none'); cls(row, 'more', row.scrollWidth > row.clientWidth + row.scrollLeft + 4); };
   row.addEventListener('scroll', swell, { passive: true });
   row.addEventListener('wheel', e => { if (row.scrollWidth > row.clientWidth && !e.deltaX) { row.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
+  const early = key => { const n = items[key].night; if (n > app.s.night) app.emit('event', { e: 'toast', text: `${STRUCTS[key].name} arrives on night ${n}.`, tone: 'info' }); return n > app.s.night; };
   function pick(key) {
-    const it = items[key], s = app.s; if (!it) return;
-    if (it.night > s.night) { app.emit('event', { e: 'toast', text: `${STRUCTS[key].name} arrives on night ${it.night}.`, tone: 'info' }); return; }
+    if (!items[key] || early(key)) return;
     const t = app.ui.tool; app.setTool(t && t.build === key ? null : { build: key });
   }
   function make(s) {
@@ -89,6 +115,7 @@ export function createTray(app, tips) {
         const price = h('span.price.num'), d = STRUCTS[key];
         const el = h('button.item', { 'aria-label': d.name, on: { click: () => pick(key) } }, h('kbd', KEYS[i] || ''), thumb(key), h('span.nm', SHORT[key]), price);
         tips.on(el, () => (items[key].night > app.s.night ? { title: d.name, tag: d.tag, text: d.blurb, foot: `Arrives on night ${items[key].night}.` } : { node: card(app, key) }));
+        liftable(app, el, true, e => { tips.hide(); if (!early(key)) app.hand.take(e, { build: key }, el); });
         items[key] = { el, price, night: a[key] };
       });
     }
@@ -101,6 +128,7 @@ export function createTray(app, tips) {
   hpRing.innerHTML = '<circle cx="24" cy="24" r="22" fill="none" stroke="#3a1f33" stroke-width="4"/><circle class="arc" cx="24" cy="24" r="22" fill="none" stroke="#ff8a72" stroke-width="4" stroke-dasharray="138.230" transform="rotate(-90 24 24)"/>';
   const hpArc = hpRing.querySelector('.arc'), rest = h('span.rest.num');
   const portrait = h('button.portrait', { 'aria-label': 'Find Gatsby', on: { click: () => { const v = app.view, H = app.s.hero; if (v && v.cam) v.cam.focus(H.x, H.y); } } }, face, hpRing, rest);
+  liftable(app, portrait, false, e => { tips.hide(); app.hand.take(e, { walk: true }, portrait); });      // or taken by the elbow and shown where to stand
   tips.on(portrait, () => { const H = app.s.hero; return { title: HERO.name, text: H.rest > 0 ? 'Lying down indoors with a cold compress. He will be out directly.' : 'Right-click the lawn, or tap it, to send him walking. He shoots straight, sees the hidden, and towers near him fire faster.', rows: [['In himself', `${Math.max(0, Math.ceil(H.hp))} of ${HERO.hp}`, H.hp < 35 ? 'bad' : 'good'], ['Silver revolver', `${trim(HERO.dmg * HERO.rate, 0)} a second`], ['Towers beside him', '+' + pct(HERO.aura.rate)]] }; });
 
   const charmFill = h('i.fill'), charmN = h('b.num');
@@ -112,9 +140,12 @@ export function createTray(app, tips) {
     const A = ABILITIES[k], left = h('span.left.num'), cost = h('span.cost.num', A.cost || '');
     const el = h('button.ab.ab-' + k, { 'aria-label': `${A.name} (${A.key})`, on: { click: () => { if (off(el)) { deny(k); return; } if (app.cast) app.cast(k); else if (A.target === 'none') app.do({ type: 'ability', key: k }); else app.setTool({ ability: k }); } } }, ico('abil.' + k), h('i.sweep'), left, h('kbd', A.key), cost);
     tips.on(el, () => { const s = app.s, uses = 1 + perk(s, 'rewind'); return { title: A.name, key: A.key, text: A.blurb, rows: [A.cost ? ['Charm', num(A.cost), s.charm < A.cost ? 'bad' : null] : ['Left tonight', num(Math.max(0, uses - s.abil[k].uses))], A.cd ? ['Then rests', A.cd + 's'] : ['Goes back', A.back + perk(s, 'back') + 's'], A.radius && ['Reach', trim(A.radius) + ' tiles'], A.t && ['Lasts', A.t + 's'], A.dps && ['Damage a second', num(A.dps)]].filter(Boolean), foot: why(k) }; });
+    if (A.target === 'point') liftable(app, el, false, e => { tips.hide(); if (off(el)) deny(k); else app.hand.take(e, { ability: k }, el); });
     abil[k] = { el, left, A };
     return el;
   }));
+  /** Seconds until he can do it again. The count is only kept after dark; what was left of it at dawn means nothing by day. */
+  const rests = (s, k) => (s.phase === 'night' ? s.abil[k].cd : 0);
   function why(k) {
     const s = app.s, a = s.abil[k], A = ABILITIES[k];
     if (s.phase !== 'night') return 'He saves it for company. Wait for nightfall.';
@@ -149,11 +180,11 @@ export function createTray(app, tips) {
       const H = s.hero; css(hpArc, 'stroke-dashoffset', (138.23 * (1 - clamp(H.hp / HERO.hp, 0, 1))).toFixed(1)); cls(portrait, 'down', H.rest > 0); set(rest, H.rest > 0 ? Math.ceil(H.rest) : '');
       css(charmFill, 'width', clamp(s.charm, 0, 100).toFixed(0) + '%'); set(charmN, Math.floor(s.charm));
       for (const k of ABILITY_KEYS) {
-        const a = s.abil[k], A = abil[k].A, uses = 1 + perk(s, 'rewind'), spent = k === 'repeat' && a.uses >= uses;
-        const ready = s.phase === 'night' && a.cd <= 0 && s.charm >= A.cost && !spent;
-        disable(abil[k].el, !ready); cls(abil[k].el, 'on', !!app.ui.tool && app.ui.tool.ability === k); cls(abil[k].el, 'cooling', a.cd > 0); set(abil[k].left, a.cd > 0 ? Math.ceil(a.cd) : '');
+        const a = s.abil[k], cd = rests(s, k), A = abil[k].A, uses = 1 + perk(s, 'rewind'), spent = k === 'repeat' && a.uses >= uses;
+        const ready = s.phase === 'night' && cd <= 0 && s.charm >= A.cost && !spent;
+        disable(abil[k].el, !ready); cls(abil[k].el, 'on', !!app.ui.tool && app.ui.tool.ability === k); cls(abil[k].el, 'cooling', cd > 0); set(abil[k].left, cd > 0 ? Math.ceil(cd) : '');
       }
     },
-    frame(dt, s) { for (const k in abil) { const a = s.abil[k], c = abil[k].A.cd; css(abil[k].el, '--cd', a.cd > 0 && c ? (a.cd / c).toFixed(3) : '0'); } },
+    frame(dt, s) { for (const k in abil) { const cd = rests(s, k), c = abil[k].A.cd; css(abil[k].el, '--cd', cd > 0 && c ? (cd / c).toFixed(3) : '0'); } },
   };
 }

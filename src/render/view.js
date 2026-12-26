@@ -39,20 +39,21 @@ const LEVELS = {
   dire: { dpr: 0.8, px: 0.5e6, samples: 0, bloom: 4, soft: false, shadow: 0, every: 1, ppt: 36 },
 };
 const ORDER = ['high', 'medium', 'low', 'dire'], MAXL = 10;
+/** Held in the hand: memory is shared with everybody else's telephone and the browser shuts greedy pages without a word. A tablet at `high` would otherwise want 250 MB for its targets alone. */
+const HANDHELD = matchMedia('(pointer: coarse)').matches, POCKET = { px: 3e6, samples: 2 };
 /** A first guess for `auto`, so that a modest machine need not stammer through the overture to prove it is modest. */
 function guess(gl) {
   let name = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* it would rather not say */ }
   if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) return 'dire';
   if (/adreno.{0,8}\b[1-5]\d\d\b|adreno.{0,8}\b6[01]\d\b|mali-(t|4|g3|g5)|powervr|videocore|tegra/i.test(name)) return 'low';
-  const hand = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
-  if (hand || /intel.*\b(hd|uhd|gma)\b/i.test(name)) return 'medium';
+  if ((HANDHELD && Math.min(screen.width, screen.height) < 900) || /intel.*\b(hd|uhd|gma)\b/i.test(name)) return 'medium';
   return 'high';
 }
 const MIRROR = { westegg: [26.1, 8.4, 1.55], plaza: [10.75, 9.0, 0.7], eastegg: [0.7, 13.1, 1.5] };       // where on the water the moon likes to be seen, and how wide
 const smooth = k => k * k * (3 - 2 * k), clamp01 = k => (k < 0 ? 0 : k > 1 ? 1 : k);
 
 export function createView(canvas, app) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: HANDHELD ? 'default' : 'high-performance', stencil: false, depth: false });      // only the finished picture is ever drawn on the page itself, and it has no depth
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;       // post.js does the developing
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = false;      // asking after errors makes the driver finish compiling there and then
   const maxTex = renderer.capabilities.maxTextureSize;
@@ -70,7 +71,7 @@ export function createView(canvas, app) {
     uDeep: C3(), uShallow: C3(), uMist: C3(), uMistI: num(0.5), uFarMist: num(160), uGreen: { value: new THREE.Vector4(23, 34, 1, 1) },
     uLight: { value: Array.from({ length: MAXL }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLightCol: { value: Array.from({ length: MAXL }, () => new THREE.Color()) },
   };
-  const post = createPost(renderer), sky = createSky(shared); scene.add(sky.group);
+  const post = createPost(renderer, HANDHELD), sky = createSky(shared); scene.add(sky.group);
 
   // How much of the screen the board must not hide under. The HUD measures itself; before it exists (or if it will not say) use sensible margins.
   let insets = null;
@@ -112,6 +113,7 @@ export function createView(canvas, app) {
     const w = (world = { key: chapter, map, T, shore, ground, trees, lights, groups: [ground.group, trees.group], mats: [], loose: [], ticks: [] });
     const put = (g, mats = []) => { scene.add(g); w.groups.push(g); w.loose.push(g); w.mats.push(...mats); };
     scene.add(ground.group, trees.group);
+    if (HANDHELD) { const t = ground.decal.color, c = t.image; t.onUpdate = () => { t.onUpdate = null; c.width = c.height = 1; }; }      // the painter's own copy is 17 MB, and nobody looks at it again: if the context is lost the ground is painted afresh
     if (shore.any) { const q = createWater(shared, lights, shore, map, T.sand); w.water = q; put(q.mesh, [q.mat]); }
     const far = farShore(shared, map, T); if (far) { put(far.group, far.mats); w.beacon = far.beacon; if (far.halo) { put(far.halo, [far.halo.material]); w.halo = far.halo; } }
     const line = skyline(shared, map); if (line) put(line.group, line.mats);
@@ -133,37 +135,50 @@ export function createView(canvas, app) {
     resize(true); renderer.shadowMap.needsUpdate = true; if (want === 'auto') note();
   }
   /** What `auto` has learned about this machine is kept with the profile for a week, so that the second evening starts where the first one settled. */
-  const note = () => { const st = app.profile && app.profile.settings; if (st) st.auto = { level, ceiling, at: Date.now() }; };
+  const note = () => { const st = app.profile && app.profile.settings; if (st && !thrift) st.auto = { level, ceiling, at: Date.now() }; };
   /** Turning the shadows off changes every lit shader on the stage. Have the new ones compiled in the wings before anybody is asked to wear them. */
-  let changing = 0;
+  let changing = 0, pending = null, thrift = false;
   function change(l) {
-    if ((LEVELS[l].shadow > 0) === key.castShadow || !world) { applyLevel(l); return; }
-    const n = ++changing, was = key.castShadow; key.castShadow = !was; const ready = compile(); key.castShadow = was;
-    ready.then(() => { if (n === changing) { applyLevel(l); hush(); } });
+    changing++; pending = null; if ((LEVELS[l].shadow > 0) === key.castShadow || !world) { applyLevel(l); return; }
+    const n = changing, set = world, was = key.castShadow; pending = l; key.castShadow = !was; const ready = compile(); key.castShadow = was;
+    ready.then(() => { if (n !== changing) return; if (world !== set) { change(l); return; } pending = null; applyLevel(l); hush(); });      // the set was struck meanwhile: the new one has not been measured for it
   }
-  const compile = () => { try { return renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) { console.warn('view: compile', e); return Promise.resolve(); } };
+  /**
+   * three's own compileAsync asks a material for its program for as long as it takes, and throws, unsettled for ever, if the material is disposed of in between
+   * (leave a chapter while it is being dressed). Ours lets go of anything that has gone home, and gives up after eight seconds rather than never.
+   */
+  function compile() {
+    let cast; try { cast = renderer.compile(scene, camera); } catch (e) { console.warn('view: compile', e); return Promise.resolve(); }
+    const until = performance.now() + 8000;
+    return new Promise(done => { const ask = () => { if (!renderer.getContext().isContextLost()) for (const m of cast) { const p = renderer.properties.get(m).currentProgram; if (!p || !p.program || p.isReady()) cast.delete(m); } else cast.clear(); if (cast.size && performance.now() < until) setTimeout(ask, 16); else done(); }; setTimeout(ask, 10); });
+  }
 
   /**
    * auto. Frame gaps are judged a window at a time (a second or so, less when things are very bad), ignoring the worst tenth, which are hitches and not a verdict.
    * Two poor windows cost a level; one dreadful window is enough. We never go up again while anybody is watching: that waits for the dark between scenes, and is tried once.
    * `pace` is how often the browser calls us when we draw nothing at all. If it is slow by itself (battery saver, a 30 Hz panel) then slow is not our fault.
+   * `due` is how often we have been asked to draw (main.js spares the battery): gaps are judged against that, as if it were a sixtieth. A picture asked for now and then proves nothing either way.
+   * A telephone grows hot by degrees: going down is possible at any hour, and an old verdict (`start`) is forgotten once a level has proved easy, so that it cannot excuse a new strain.
    */
-  const gaps = []; let span = 0, bad = 0, good = 0, futile = 0, start = null, pace = 16.7, idle = [], deaf = 0, rests = 0, ceiling = 0;
+  const SIXTIETH = 1000 / 60, gaps = []; let span = 0, bad = 0, good = 0, futile = 0, start = null, pace = 16.7, idle = [], deaf = 0, rests = 0, ceiling = 0;
   const hush = (ms = 450) => { gaps.length = 0; span = 0; bad = 0; deaf = ms; rests = 3; };
-  function watch(ms) {
+  let dueWas = 0;
+  function watch(ms, due) {
     if (curtain) { if (ms > 3 && ms < 120) idle.push(ms); return; }
-    if (want !== 'auto' || document.hidden || ms > 1500) { gaps.length = 0; span = 0; return; }
+    if (due !== dueWas) { dueWas = due; gaps.length = 0; span = 0; rests = Math.max(rests, 2); }
+    if (want !== 'auto' || document.hidden || ms > 1500 || due > 40) { gaps.length = 0; span = 0; return; }
     if (deaf > 0 || rests > 0) { deaf -= ms; rests--; return; }                        // a moment to catch its breath after any change
-    gaps.push(ms); span += ms; if (!(gaps.length >= 48 || (span > 1100 && gaps.length >= 6))) return;
+    gaps.push(ms * SIXTIETH / due); span += ms; if (!(gaps.length >= 48 || (span > 1100 && gaps.length >= 6))) return;
     gaps.sort((a, b) => a - b); const n = Math.max(1, Math.ceil(gaps.length * 0.9)); let avg = 0; for (let i = 0; i < n; i++) avg += gaps[i]; avg /= n; gaps.length = 0; span = 0;
-    if (avg < Math.max(21, pace * 1.3)) { good++; bad = 0; return; }
+    if (avg < pace * 0.8) pace = Math.max(SIXTIETH, avg);
+    if (avg < Math.max(21, pace * 1.3)) { if (due < 20) good++; if (start && avg < start.avg * 0.9) { start = null; futile = 0; } bad = 0; return; }
     good = 0; bad += avg > 45 ? 2 : 1; if (bad < 2) return; bad = 0;
     if (start && Math.abs(avg - start.avg) < start.avg * 0.07 && avg < 38) { if (++futile >= 2) { pace = avg; const back = start.level; start = null; futile = 0; change(back); return; } }      // two levels down and nothing to show for it: something else sets the tempo
     else { start = { level, avg }; futile = 0; }
     const i = ORDER.indexOf(level); if (i >= ORDER.length - 1) return; ceiling = i + 1; change(avg > 90 ? ORDER[Math.max(i + 1, 2)] : ORDER[i + 1]); hush();
   }
   /** Between scenes: if this level has been easy and the one above has never failed, try it. */
-  function promote() { if (want !== 'auto') return; const i = ORDER.indexOf(level); if (i > ceiling && good >= 6 && level !== 'dire') { good = 0; applyLevel(ORDER[i - 1]); } hush(); }
+  function promote() { if (pending) { const l = pending; pending = null; changing++; applyLevel(l); hush(); return; } if (want !== 'auto') return; const i = ORDER.indexOf(level); if (i > ceiling && good >= 6 && level !== 'dire') { good = 0; applyLevel(ORDER[i - 1]); } hush(); }
 
   /**
    * One of everybody stands in the wings (unseen, forty feet under the stage) while the shaders are compiled, in parallel where the driver can.
@@ -192,13 +207,14 @@ export function createView(canvas, app) {
     const next = () => { if (me !== sewing || !jobs.length) return; const j = jobs.shift(); try { prepare(...j); } catch { /* it will complain when it is wanted */ } idly(next); }; idly(next);
   }
 
+  let fresh = false;      // the canvas has been wiped, and wants drawing on at the next opportunity
   function resize(force) {
     const r = canvas.getBoundingClientRect(), w = Math.max(1, Math.round(r.width || window.innerWidth)), h = Math.max(1, Math.round(r.height || window.innerHeight));
     if (!force && w === W && h === H) return; W = w; H = h; const q = LEVELS[level], real = window.devicePixelRatio || 1;
     const cap = Math.min(2, w * h < 4.5e5 && real > 2 ? q.dpr * 1.35 : q.dpr);      // a small dense screen is held close and has few pixels to paint
-    dpr = Math.min(cap < 1 ? cap : Math.min(cap, Math.max(1, real)), Math.sqrt(q.px / (w * h))); if (dpr > 0.97 && dpr < 1.03) dpr = 1;
-    post.config({ bloom: q.bloom, soft: q.soft, samples: dpr >= 1.7 ? Math.min(2, q.samples) : q.samples });         // where pixels are that small, two samples look like four
-    renderer.setPixelRatio(1); renderer.setSize(Math.floor(w * dpr), Math.floor(h * dpr), false); post.size(w * dpr, h * dpr); rig.size(w, h);
+    dpr = Math.min(cap < 1 ? cap : Math.min(cap, Math.max(1, real)), Math.sqrt((HANDHELD ? Math.min(q.px, POCKET.px) : q.px) / (w * h))); if (dpr > 0.97 && dpr < 1.03) dpr = 1;
+    post.config({ bloom: q.bloom, soft: q.soft, samples: dpr >= 1.7 || HANDHELD ? Math.min(POCKET.samples, q.samples) : q.samples });         // where pixels are that small, two samples look like four
+    const cw = Math.floor(w * dpr), ch = Math.floor(h * dpr); if (canvas.width !== cw || canvas.height !== ch) { renderer.setPixelRatio(1); renderer.setSize(cw, ch, false); fresh = true; }      /* setting a canvas to the size it has wipes it all the same */ post.size(w * dpr, h * dpr); rig.size(w, h);
     shared.uDpr.value = dpr; shared.uPx.value = h * dpr / (2 * Math.tan(rig.cam.fov * Math.PI / 360));
   }
 
@@ -247,10 +263,10 @@ export function createView(canvas, app) {
       if (!world.fireworks) { const f = (world.fireworks = createFireworks(shared)); scene.add(f.mesh); world.groups.push(f.mesh); world.loose.push(f.mesh); world.mats.push(...f.mats); } world.fireworks.mesh.visible = true;
       film = createFilm(camera, world.map, world.beacon); rig.film(); dusk = 1; gone = 0; overlay.ghost(null); overlay.aim(null); view.select(null); post.U.fade.value = 1; promote(); rehearse(); tailor('westegg');
     },
-    /** dt: game-paced seconds (0 when paused). real: wall-clock seconds, for water, sky and camera. */
-    frame(dt, alpha = 1, real) {
-      real = real === undefined ? dt : real; const t0 = performance.now(); frames++; watch(lastNow ? t0 - lastNow : 16); lastNow = t0;
-      if (!world) return;
+    /** dt: game-paced seconds (0 when paused). real: wall-clock seconds, for water, sky and camera. due: ms between the frames we are asked for, when that is not a sixtieth. */
+    frame(dt, alpha = 1, real, due = SIXTIETH) {
+      real = real === undefined ? dt : real; const t0 = performance.now(); frames++; watch(lastNow ? t0 - lastNow : 16, due); lastNow = t0;
+      if (!world || lost) return;
       if (curtain) {       // house lights down, orchestra tuning
         if (!curtain.drawn) { curtain.drawn = true; renderer.setRenderTarget(null); renderer.setClearColor(0x040b18, 1); renderer.clear(); renderer.setClearColor(0, 1); }
         if (t0 - curtain.at < 6000) return; curtain.up();
@@ -260,7 +276,7 @@ export function createView(canvas, app) {
       const s = onTitle ? null : app.s; if (!s && !onTitle) return; const st = app.profile && app.profile.settings; rig.shaking = !calm && (!st || st.shake !== false);
       let shot = null; const U = post.U;
       if (onTitle) { const q = film.step(real); shot = q.shot; U.fade.value = Math.max(q.fade, U.fade.value - real * 0.7); if (world.fireworks) world.fireworks.update(real, world.map.hq.x + 5, world.map.hq.y - 4, 16, 8.5); }
-      else { rig.update(dt, real); U.fade.value = Math.max(0, U.fade.value - real * 1.3); }
+      else { rig.update(dt, real); drift = stood.distanceToSquared(camera.position); stood.copy(camera.position); U.fade.value = Math.max(0, U.fade.value - real * 1.3); }
       const dist = onTitle ? 30 : rig.dist, near = onTitle ? 26 : dist * 1.12, far = onTitle ? 230 : dist * 1.12 + 78; scene.fog.near = near; scene.fog.far = far; shared.uFarMist.value = onTitle ? 150 : dist * 2.6 + 30;
       shared.uPx.value = H * dpr / (2 * Math.tan(camera.fov * Math.PI / 360)); light(s, real, shot); hangMoon(shot, dist);
       const w = world, face = s || showcase;
@@ -274,7 +290,7 @@ export function createView(canvas, app) {
       hurt = Math.max(0, hurt - real * 1.4); warp = Math.max(0, warp - real * 1.15); bliss = Math.max(0, bliss - real * 0.9);
       U.hurt.value = hurt * hurt * (calm ? 0.35 : 1); U.warp.value = calm ? 0 : smooth(warp); U.bliss.value = bliss * bliss * (calm ? 0.4 : 1); U.bloom.value = onTitle ? 0.34 : 0.27; U.soft.value = onTitle ? 0.25 : rig.introing ? 0.5 : 0.85; U.band.value.set(onTitle ? 0.1 : 0.17, onTitle ? 0.08 : 0.2);
       const q = LEVELS[level], lull = s && s.phase === 'day' && !rig.introing ? 3 : 1; if (q.shadow && frames % Math.max(q.every, lull) === 0) renderer.shadowMap.needsUpdate = true;      // by day only Mr. Gatsby moves
-      renderer.info.reset(); post.render(scene, camera, time); if (warm) dismiss();
+      fresh = false; renderer.info.reset(); post.render(scene, camera, time); if (warm) dismiss();
     },
     handle(e) {
       if (e.e === 'death') ents.slay(e.id); else if (e.e === 'rewind') { ents.rewound(); warp = 1; } else if (e.e === 'leak') { hurt = Math.min(1, hurt + 0.45 + 0.12 * (e.n || 1)); rig.shake(0.22 + 0.06 * Math.min(6, e.n || 1)); }
@@ -295,23 +311,29 @@ export function createView(canvas, app) {
     },
     ghost(g) { overlay.ghost(g); }, select(id) { selected = id === undefined ? null : id; overlay.select(selected); }, aim(a) { overlay.aim(a); },
     project(x, y, h = 0) { const o = rig.project(x, y, h, {}), r = canvas.getBoundingClientRect(); o.x += r.left; o.y += r.top; return o; },
-    cam: { pan: rig.pan, zoom: rig.zoom, rotate: rig.rotate, focus: rig.focus, reset: rig.reset, settle: rig.settle },
+    cam: { pan: rig.pan, zoom: rig.zoom, rotate: rig.rotate, focus: rig.focus, reset: rig.reset, settle: rig.settle, move: rig.move, hold: rig.hold, lean: rig.lean, leave: rig.leave, stay: rig.stay, get tile() { return rig.tile; }, get closeness() { return rig.closeness; } },
     resize() { resize(true); },
-    quality(q) { want = LEVELS[q] || q === 'auto' ? q : 'auto'; start = null; good = futile = ceiling = 0; hush(); changing++; if (want !== 'auto') { applyLevel(want); return; } const st = app.profile && app.profile.settings, m = st && st.auto, known = m && LEVELS[m.level] && Date.now() - m.at < 6048e5; if (known) ceiling = m.ceiling | 0; applyLevel(known ? m.level : guess(renderer.getContext())); },
+    /** Has anything on the lawn just now that would be the worse for being drawn at half the rate? */
+    get restless() { const h = app.s && app.s.hero; return fresh || rig.introing || drift > 1e-4 || post.U.fade.value > 0 || !!(h && h.moving); },
+    get lost() { return lost; }, get fresh() { return fresh; },
+    quality(q) { want = LEVELS[q] || q === 'auto' ? q : 'auto'; start = null; good = futile = ceiling = 0; hush(); changing++; pending = null; thrift = !!(app.profile && app.profile.settings && app.profile.settings.battery);
+      const spare = l => { if (!thrift) return l; const i = Math.max(ORDER.indexOf(l), Math.min(ORDER.indexOf(l) + 1, 2)); ceiling = Math.max(ceiling, i); return ORDER[i]; };      // saving the battery: one level plainer than you asked for, though never dire on that account
+      if (want !== 'auto') { applyLevel(spare(want)); return; } const st = app.profile && app.profile.settings, m = st && st.auto, known = m && LEVELS[m.level] && Date.now() - m.at < 6048e5; if (known) ceiling = m.ceiling | 0; applyLevel(spare(known ? m.level : guess(renderer.getContext()))); },
     shake(n) { rig.shake(n); },
     // ── extras, for neighbours
     /** Tell the camera how much of the screen the HUD covers: {t,r,b,l} in css px. */
-    insets(o) { insets = o; rig.refit(); },
+    insets(o, turn) { insets = o; rig.refit(!turn); },
     get greenLight() { return world && (world.beacon || (world.map.theme === 'eastegg' ? { x: world.map.hq.x + 1, y: 2.4, z: world.map.hq.y + 1 } : null)); },
     structObject: ents.struct, enemyObject: ents.enemy, heroObject: ents.hero, hqObject: () => (world ? world.hq : null),
     get film() { return film; }, get troupe() { return ents.troupe; }, get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; }, get level() { return level; }, get curtain() { return !!curtain; }, get dist() { return rig.dist; }, get calm() { return calm; },
     get stats() { const i = renderer.info; return { level, dpr, calls: i.render.calls, tris: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs.length }; },
   };
-  let lastNow = 0; const box = new THREE.Box3();
+  let lastNow = 0, lost = false, drift = 0; const box = new THREE.Box3(), stood = new THREE.Vector3();
   let fx = null; try { fx = createFX(scene, view); } catch (e) { console.warn('view: fx', e); }
 
-  canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => { const k = world && world.key; if (!k) return; strike(); scene.environment = bakeEnvironment(renderer); applyLevel(level); if (onTitle) view.title(); else { build(k); } });
+  // A telephone may take the stage away while it is in a pocket, and give back an empty one. Nothing is drawn (and main.js runs no clock) until it does.
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; const k = world && world.key; if (!k) return; strike(); scene.environment = bakeEnvironment(renderer); applyLevel(level); if (onTitle) view.title(); else { build(k); rehearse(); } hush(2600); });
   applyLevel('high');
   return view;
 }

@@ -35,11 +35,20 @@ function tile(shared, geo) {
   const q = new THREE.Mesh(geo, m); q.renderOrder = 9; q.frustumCulled = false; q.visible = false; q.position.y = 0.055; return q;
 }
 
+/** A chevron over the place Mr. Gatsby has been sent, the same size however far off one is standing. */
+function pointer(shared, geo) {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uTime: shared.uTime, uDpr: shared.uDpr, uPx: shared.uPx, uCol: { value: new THREE.Color(GOOD) }, uA: { value: 0 } },
+    vertexShader: 'varying vec2 vP; uniform float uTime, uDpr, uPx; void main() { vP = vec2(position.x, -position.z); vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += (vP * 13. + vec2(0., 19. + 4. * sin(uTime * 6.))) * uDpr * -p.z / uPx; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec2 vP; uniform float uA; uniform vec3 uCol; void main() { float e = max(abs(vP.x) * 1.7 - vP.y - .9, vP.y - .55), w = fwidth(e) * 1.2, a = 1. - smoothstep(-w, w, e), in1 = 1. - smoothstep(-w, w, e + .26); if (a < .01) discard; gl_FragColor = vec4(mix(vec3(.01, .06, .08), uCol * 1.2, in1), a * uA);
+      ${FINISH} }` });
+  const q = new THREE.Mesh(geo, m); q.renderOrder = 11; q.frustumCulled = false; q.visible = false; q.position.y = 0.1; return q;
+}
+
 export function createOverlay(shared, makeStructure) {
   const group = new THREE.Group(), geo = plane();
-  const range = ring(shared, geo), link = ring(shared, geo), dead = ring(shared, geo), selRing = ring(shared, geo), aimRing = ring(shared, geo), foot = tile(shared, geo), sel = tile(shared, geo);
+  const range = ring(shared, geo), link = ring(shared, geo), dead = ring(shared, geo), selRing = ring(shared, geo), aimRing = ring(shared, geo), walkRing = ring(shared, geo), walkMark = pointer(shared, geo), foot = tile(shared, geo), sel = tile(shared, geo);
   sel.material.uniforms.uBreathe.value = 1; sel.material.uniforms.uFill.value = 0; link.material.uniforms.uFill.value = 0.4; dead.material.uniforms.uFill.value = 0;
-  group.add(range, link, dead, selRing, aimRing, foot, sel);
+  group.add(range, link, dead, selRing, aimRing, walkRing, walkMark, foot, sel);
 
   // ── buildable grid, from a one-texel-per-tile map
   let data = null, tex = null, gridMat = null, grid = null, map = null, gridSig = '';
@@ -146,6 +155,10 @@ export function createOverlay(shared, makeStructure) {
       fade(sel, !!st, dt, 14); fade(selRing, !!st && selRing.userData.r > 0, dt, 12);
       if (aimed) { aimRing.position.x = aimed.x; aimRing.position.z = aimed.y; const u = aimRing.material.uniforms; u.uR.value = aimed.r || 1; u.uCol.value.set(aimed.color === undefined ? GOOD : aimed.color); }
       fade(aimRing, !!aimed, dt, 18);
+
+      const H = s && s.hero, off = !!H && !(H.rest > 0) && H.tx !== null && H.tx !== undefined && Math.hypot(H.tx - H.x, H.ty - H.y) > 0.5;      // "over there, old sport": rings closing on the spot until he reaches it
+      if (off) { for (const q of [walkRing, walkMark]) { q.position.x = H.tx; q.position.z = H.ty; } walkRing.material.uniforms.uR.value = 0.42 + 0.75 * (1 - (ghostT * 1.3) % 1); }
+      fade(walkRing, off, dt, 14); fade(walkMark, off, dt, 14);
     },
   };
 }

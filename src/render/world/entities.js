@@ -7,7 +7,7 @@ import { createTroupe } from './troupe.js';
 
 const back = k => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; };            // ease-out with a little overshoot
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-const POP = 0.38, DIE = 0.6, FOLD = 0.24, LEAVE = 0.28, BLOBS = 260;
+const POP = 0.38, DIE = 0.6, EXIT = 1.0, FOLD = 0.24, LEAVE = 0.28, BLOBS = 260;
 
 export function createEntities(scene, map0) {
   const root = new THREE.Group(); scene.add(root);
@@ -40,7 +40,7 @@ export function createEntities(scene, map0) {
     // ── the uninvited
     for (const en of s.enemies) {
       let r = foes.get(en.id);
-      if (!r || r.key !== en.key) { if (r) drop(r.g); const g = guard(() => makeEnemy(en.key), en.key) || stand(); r = { g, key: en.key, k: fresh || quiet ? 1 : 0, stamp: 0, dir: en.dir || 0, x: 0, y: 0, id: en.id, fly: !!en.fly }; foes.set(en.id, r); enter(g); }
+      if (!r || r.key !== en.key) { if (r) drop(r.g); const g = guard(() => makeEnemy(en.key), en.key) || stand(); r = { g, key: en.key, k: fresh || quiet ? 1 : 0, stamp: 0, dir: en.dir || 0, x: 0, y: 0, id: en.id, fly: !!en.fly, boss: !!en.boss }; foes.set(en.id, r); enter(g); }
       r.stamp = stamp; const g = r.g; r.x = lerp(en.px === undefined ? en.x : en.px, en.x); r.y = lerp(en.py === undefined ? en.y : en.py, en.y);
       if (Math.abs(en.x - r.x) + Math.abs(en.y - r.y) > 2) { r.x = en.x; r.y = en.y; }
       if (Number.isFinite(en.dir)) r.dir = turnTo(r.dir, en.dir, 1 - Math.exp(-12 * dt));
@@ -49,7 +49,7 @@ export function createEntities(scene, map0) {
       anim(g, en, dt, t, s);
       if (b < BLOBS) shade.set(b++, r.x, r.y, (r.fly ? 0.26 : en.boss ? 0.95 : 0.42) * g.scale.x);
     }
-    for (const [id, r] of foes) if (r.stamp !== stamp) { foes.delete(id); if (quiet) drop(r.g); else leaving.push(slain.has(id) ? { g: r.g, t: 0, how: 'die', d: DIE } : { g: r.g, t: 0, how: 'in', d: LEAVE }); }
+    for (const [id, r] of foes) if (r.stamp !== stamp) { foes.delete(id); if (quiet) drop(r.g); else leaving.push(slain.has(id) ? { g: r.g, t: 0, how: 'die', d: r.boss ? EXIT : DIE } : { g: r.g, t: 0, how: 'in', d: LEAVE }); }
     slain.clear();
     // ── Mr. Gatsby, in person, unless he is lying down
     const h = s.hero;

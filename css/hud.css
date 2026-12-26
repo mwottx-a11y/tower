@@ -132,7 +132,7 @@
 /* ───────── right: the guest list, and night ───────── */
 #hud > .hud-right { position: absolute; right: 8px; bottom: 8px; width: 280px; display: grid; gap: 7px; pointer-events: none; z-index: 4; }
 .hud-right > * { pointer-events: auto; }
-#hud .hud-paper { padding: 13px 13px 11px; max-height: calc(100vh - var(--top, 90px) - 230px); display: flex; flex-direction: column; }
+#hud .hud-paper { padding: 13px 13px 11px; max-height: calc(100dvh - var(--top, 90px) - 230px); display: flex; flex-direction: column; }
 .hud-paper header { text-align: center; border-bottom: 3px double var(--line); padding-bottom: 7px; } #hud .hud-paper .x { position: absolute; right: 5px; top: 5px; rotate: 180deg; min-height: 40px; } #hud:not([data-size=wide]) .hud-paper .x { display: none; } #hud[data-size=wide] .unfolded .guest-strip { display: none; }
 .hud-paper h2 { font-size: 20px; } #hud .hud-paper .sub { font: 15px/1.2 var(--prose); color: #54506a; margin-top: 3px; }
 .guests { overflow-y: auto; min-height: 44px; scrollbar-width: thin; scrollbar-color: var(--brass-ink) transparent; }
@@ -161,7 +161,7 @@
 #hud .bossbar .bar { height: 11px; --g: linear-gradient(180deg, #ff8a72, #d3193c); } .bossbar .ghost { position: absolute; inset: 0 auto 0 0; background: #ffe0a8; transition: width 1.1s .25s; } .bossbar .marks i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff4dc; } .bossbar.inv .fill { background: #b9c3dc; }
 
 /* ───────── the inspector ───────── */
-#hud > .hud-insp { position: absolute; left: 8px; top: calc(var(--top, 90px) + 10px); width: 330px; max-height: calc(100vh - var(--top, 90px) - var(--bot, 120px) - 34px); display: flex; flex-direction: column; z-index: 6; animation: hud-in .16s; }
+#hud > .hud-insp { position: absolute; left: 8px; top: calc(var(--top, 90px) + 10px); width: 330px; max-height: calc(100dvh - var(--top, 90px) - var(--bot, 120px) - 34px); display: flex; flex-direction: column; z-index: 6; animation: hud-in .16s; }
 .insp-h { display: flex; align-items: center; gap: 10px; padding: 12px 8px 9px 14px; border-bottom: 3px double var(--line); margin: 0 6px; padding-left: 8px; } .insp-h > div { flex: 1; } .insp-h h2 { font-size: 19px; } #hud .insp-h .sub { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 13px; margin-top: 4px; }
 .pips { display: inline-flex; gap: 3px; flex: none; } .pips i { width: 9px; height: 9px; transform: rotate(45deg) scale(.8); border: 1px solid var(--brass); } .pips i.on { background: var(--gold); box-shadow: 0 0 6px rgba(255, 211, 107, .7); }
 #hud .x { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; background: none; border-color: transparent; flex: none; } #hud .x:hover { background: var(--panel-2); }
@@ -190,7 +190,7 @@
 .thumb-btn:active .cap { transform: translateY(3px); box-shadow: 0 1px 0 #6b0f20, 0 2px 5px rgba(0, 0, 0, .55); } .thumb-btn.hit::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--gold); animation: hud-ring .4s forwards; } .thumb-btn.miss .cap { animation: hud-shake .25s; } .thumb-btn.idle .cap { filter: saturate(.45) brightness(.8); } .pop { position: absolute; top: 0; font: 600 14px/1 var(--ui); color: var(--gold); text-shadow: 0 1px 4px #000; animation: hud-pop .7s forwards; pointer-events: none; }
 
 /* ───────── panels ───────── */
-#hud > .hud-panel { position: absolute; left: 50%; top: calc(var(--top, 90px) + 12px); transform: translateX(-50%); width: min(1010px, calc(100vw - 24px)); max-height: calc(100vh - var(--top, 90px) - var(--bot, 120px) - 32px); display: flex; flex-direction: column; z-index: 12; animation: hud-panel .2s; }
+#hud > .hud-panel { position: absolute; left: 50%; top: calc(var(--top, 90px) + 12px); transform: translateX(-50%); width: min(1010px, calc(100vw - 24px)); max-height: calc(100dvh - var(--top, 90px) - var(--bot, 120px) - 32px); display: flex; flex-direction: column; z-index: 12; animation: hud-panel .2s; }
 .ph { display: flex; align-items: center; gap: 13px; padding: 11px 10px 9px 16px; border-bottom: 3px double var(--line); margin: 0 6px; } .ph > div { flex: 1; } .ph h2 { font-size: 25px; } #hud .ph p { font: 16px/1.2 var(--prose); color: var(--cream); margin-top: 2px; } #hud .paper .ph p { color: #54506a; } #hud .ph .machine .ico { width: 40px; height: 40px; } .worth { text-align: right; } .worth b { display: block; font-size: 21px; color: var(--gold); }
 #hud .waiting { display: flex; gap: 8px; align-items: center; margin: 10px 16px 0; padding: 7px 10px; border-radius: 4px; background: rgba(255, 180, 107, .16); border: 1px solid #ffb46b; }
 .ex-tabs { display: none; }
@@ -255,7 +255,7 @@
 /* the exchange, one counter at a time */
 #hud:not([data-size=wide]) .ex-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px 16px 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; flex: none; } #hud .ex-tabs button { border: 0; border-radius: 0; background: rgba(3, 8, 24, .4); min-height: 42px; } #hud .ex-tabs button[aria-selected=true] { background: var(--brass-metal); color: #1c1503; font-weight: 600; }
 #hud:not([data-size=wide]) .ex-body { grid-template-columns: 1fr; } #hud:not([data-size=wide]) .ex-sec { display: none; } #hud:not([data-size=wide]) [data-tab=goods] .ex-goods { display: block; } #hud:not([data-size=wide]) [data-tab=shares] .ex-slate { display: grid; } #hud:not([data-size=wide]) [data-tab=desk] .ex-desk { display: grid; grid-template-columns: 1fr 1fr; }
-#hud:not([data-size=wide]) > .hud-panel { top: auto; bottom: 8px; max-height: calc(100vh - var(--top, 90px) - 30px); animation: hud-sheet2 .22s; } #hud[data-size=mid] .invites { gap: 7px; padding: 12px 11px 4px; } #hud[data-size=mid] .invite { min-height: 310px; padding: 11px 9px 13px; } #hud[data-size=mid] .invite .at { display: none; } #hud[data-size=mid] .invite b.display { font-size: 18px; }
+#hud:not([data-size=wide]) > .hud-panel { top: auto; bottom: 8px; max-height: calc(100dvh - var(--top, 90px) - 30px); animation: hud-sheet2 .22s; } #hud[data-size=mid] .invites { gap: 7px; padding: 12px 11px 4px; } #hud[data-size=mid] .invite { min-height: 310px; padding: 11px 9px 13px; } #hud[data-size=mid] .invite .at { display: none; } #hud[data-size=mid] .invite b.display { font-size: 18px; }
 #hud:not([data-size=wide]) > .hud-toasts { bottom: auto; top: calc(var(--top, 90px) + 10px); }
 
 #hud[data-size=wide][data-panel] > .hud-toasts { bottom: auto; top: calc(var(--top, 90px) + 22px); } #hud:not([data-size=wide]).has-boss:not([data-panel]) > .hud-toasts { top: calc(var(--top, 90px) + 74px); }
@@ -268,13 +268,13 @@
 #hud[data-size=phone] .hud-tape { width: calc(100% - 20px); margin: -2px 10px 0; } #hud[data-size=phone] > .hud-menu { right: 4px; top: 50px; }
 #hud[data-size=phone] > .hud-bottom { left: 4px; right: 4px; bottom: 4px; gap: 4px; }
 #hud[data-size=phone] .hud-hero { padding: 6px; gap: 6px; align-self: flex-start; } #hud[data-size=phone] .portrait { width: 48px; height: 48px; } #hud[data-size=phone] .portrait .face { inset: 4px; } #hud[data-size=phone] .hero-r { gap: 3px; } #hud[data-size=phone] .ab { width: 44px; height: 42px; } #hud[data-size=phone] .ab > .ico { width: 26px; height: 26px; } #hud[data-size=phone] .abil { gap: 4px; } #hud[data-size=phone] .charm .bar { height: 6px; } #hud[data-size=phone] .charm .lbl { font-size: 11px; line-height: 1; } #hud[data-size=phone] .charm .lbl b { font-size: 12px; }
-#hud[data-size=phone] .hud-tray { padding: 6px; gap: 5px; } #hud[data-size=phone] .tray-tab { width: 44px; } #hud[data-size=phone] .tray-tab span { display: none; } #hud[data-size=phone] .item { width: 68px; height: 84px; } #hud[data-size=phone] .item .thumb { width: 44px; height: 44px; } #hud[data-size=phone] .tray-row { flex: 1; }
+#hud[data-size=phone] .hud-tray { padding: 6px; gap: 5px; } #hud[data-size=phone] .tray-tab { width: 44px; min-height: 44px; } #hud[data-size=phone] .tray-tab span { display: none; } #hud[data-size=phone] .item { width: 68px; height: 84px; } #hud[data-size=phone] .item .thumb { width: 44px; height: 44px; } #hud[data-size=phone] .tray-row { flex: 1; }
 #hud[data-size=phone] > .hud-right { left: 4px; right: 4px; width: auto; bottom: calc(var(--traybot, 110px) + 4px); grid-template-columns: 1fr 58px 58px; gap: 4px; pointer-events: none; }
 #hud[data-size=phone] .hud-paper { grid-column: 1 / -1; max-height: 52vh; } #hud[data-size=phone] .deck { grid-column: 2 / 4; grid-row: 3; gap: 4px; align-self: end; } #hud[data-size=phone] .deck-btn { min-height: 62px; flex-direction: column; justify-content: center; gap: 2px; padding: 2px; font-size: 12px; } #hud[data-size=phone] .deck-btn small { display: none; } #hud[data-size=phone] .deck-btn .t { font-size: 12px; }
 #hud[data-size=phone] .guest-strip { grid-column: 1 / 2; grid-row: 2; min-height: 44px; } #hud[data-size=phone] .night-btn { grid-column: 2 / 4; grid-row: 2; min-height: 44px; padding: 2px 6px; gap: 6px; } #hud[data-size=phone] .night-btn .t { font-size: 14px; } #hud[data-size=phone] .night-btn small, #hud[data-size=phone] .night-btn > .ico { display: none; }
 #hud[data-size=phone] .insp-h { padding-top: 7px; padding-bottom: 5px; } #hud[data-size=phone] .fig-grid { grid-template-columns: repeat(3, auto); } #hud[data-size=phone] .fig.big b { font-size: 19px; line-height: 1; } #hud[data-size=phone] .fig small { font-size: 11px; }
 #hud[data-size=phone] > .hud-insp { top: auto; left: 4px; right: 4px; bottom: 4px; width: auto; max-height: 64vh; animation: hud-sheet .2s; }
-#hud[data-size=phone] > .hud-panel { bottom: 4px; width: calc(100vw - 8px); max-height: calc(100vh - 60px); } #hud[data-size=phone] .ph { padding: 9px 2px 7px 8px; gap: 9px; } #hud[data-size=phone] .ph h2 { font-size: 20px; } #hud[data-size=phone] .ph p { display: none; } #hud[data-size=phone] .ph .machine .ico { width: 30px; height: 30px; } #hud[data-size=phone] .worth b { font-size: 17px; } #hud[data-size=phone] .ex-tabs { margin: 8px 10px 0; } #hud[data-size=phone] .ex-body { padding: 9px 10px 12px; } #hud[data-size=phone] [data-tab=desk] .ex-desk { grid-template-columns: 1fr; }
+#hud[data-size=phone] > .hud-panel { bottom: 4px; width: calc(100vw - 8px); max-height: calc(100dvh - 60px); } #hud[data-size=phone] .ph { padding: 9px 2px 7px 8px; gap: 9px; } #hud[data-size=phone] .ph h2 { font-size: 20px; } #hud[data-size=phone] .ph p { display: none; } #hud[data-size=phone] .ph .machine .ico { width: 30px; height: 30px; } #hud[data-size=phone] .worth b { font-size: 17px; } #hud[data-size=phone] .ex-tabs { margin: 8px 10px 0; } #hud[data-size=phone] .ex-body { padding: 9px 10px 12px; } #hud[data-size=phone] [data-tab=desk] .ex-desk { grid-template-columns: 1fr; }
 #hud[data-size=phone] .gd { grid-template-columns: 30px 1fr 96px; row-gap: 5px; } #hud[data-size=phone] .gi .ico { width: 28px; height: 28px; } #hud[data-size=phone] .gb { grid-column: 1 / -1; } #hud[data-size=phone] .gb { grid-template-columns: repeat(4, 1fr); } #hud[data-size=phone] .sym > .ico { display: none; } #hud[data-size=phone] .card.rules { grid-template-columns: 1fr; } #hud[data-size=phone] .rules header span { display: none; }
 #hud[data-size=phone] .invites { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 14px 4px; } #hud[data-size=phone] .invite { flex: 0 0 74%; scroll-snap-align: center; min-height: 340px; } #hud[data-size=phone] .led { grid-template-columns: 1fr; padding: 10px 14px 16px; }
 #hud[data-size=phone] > .hud-nick { left: 4px; right: 4px; width: auto; bottom: auto; top: calc(var(--top, 90px) + 6px); padding: 9px 10px 5px 9px; gap: 9px; } #hud[data-size=phone] .hud-nick .face { width: 46px; height: 46px; } #hud[data-size=phone] .hud-nick p { font-size: 15.5px; }
@@ -282,7 +282,7 @@
 #hud:not([data-size=wide]) > .hud-boss { top: calc(var(--top, 90px) + 6px); }
 
 /* short windows: give the board back what we can, and panels what they need */
-#hud.short[data-size=wide] > .hud-panel { max-height: calc(100vh - var(--top, 90px) - 24px); }
+#hud.short[data-size=wide] > .hud-panel { max-height: calc(100dvh - var(--top, 90px) - 24px); }
 #hud.short .insp-b > .next { order: -1; } #hud.short .insp-b > .status, #hud.short .insp-b > .fig-grid, #hud.short .insp-b > .chips, #hud.short .insp-b > .ammo { order: -2; }
 #hud.squat[data-size=wide] .hud-paper { max-height: 40vh; } #hud.squat .item { height: 84px; } #hud.squat .thumb { width: 40px; height: 40px; }
 @media (min-width: 1100px) and (max-width: 1320px) { #hud .tb-good { min-width: 62px; } #hud .tb-goods { padding: 0 2px; gap: 0; } #hud .tb-good .flow { display: none; } #hud .tb-cell { padding: 0 9px; } #hud .tb-heat .tube { width: 58px; } #hud .item { flex-basis: 68px; width: 68px; } #hud .tb-cash { min-width: 108px; } }
@@ -323,15 +323,15 @@
   #hud[data-size=mid] > .hud-right { left: auto; right: 4px; width: 124px; bottom: calc(var(--bot, 76px) + 8px); grid-template-columns: 1fr; gap: 5px; }
   #hud[data-size=mid] .hud-right .guest-strip, #hud[data-size=mid] .hud-right .hud-paper { grid-column: 1; } #hud[data-size=mid] .guest-strip { min-height: 44px; padding: 2px 7px; gap: 6px; } #hud[data-size=mid] .guest-strip .faces, #hud[data-size=mid] .guest-strip > .ico { display: none; } #hud[data-size=mid] .guest-strip .line { flex-wrap: wrap; white-space: normal; column-gap: 4px; line-height: 1; } #hud[data-size=mid] .guest-strip small { font-size: 12px; line-height: 1.05; }
   #hud[data-size=mid] .deck { gap: 5px; } #hud[data-size=mid] .deck-btn { flex-direction: column; min-height: 46px; gap: 1px; padding: 2px; font-size: 12px; } #hud[data-size=mid] .deck-btn .t { font-size: 12px; } #hud[data-size=mid] .deck-btn small, #hud[data-size=mid] .night-btn > .ico, #hud[data-size=mid] .night-btn:not(.running) small { display: none; } #hud[data-size=mid] .night-btn { min-height: 46px; padding: 2px 6px; text-align: center; } #hud[data-size=mid] .night-btn .t { font-size: 16px; } #hud[data-size=mid] .night-btn small { font-size: 11px; line-height: 1.05; }
-  #hud[data-size=mid] .hud-paper { position: absolute; right: calc(100% + 6px); bottom: 0; width: min(380px, calc(100vw - 260px)); max-height: calc(100vh - var(--top, 50px) - var(--bot, 76px) - 18px); }
+  #hud[data-size=mid] .hud-paper { position: absolute; right: calc(100% + 6px); bottom: 0; width: min(380px, calc(100vw - 260px)); max-height: calc(100dvh - var(--top, 50px) - var(--bot, 76px) - 18px); }
   #hud[data-size=mid] .hud-paper header { display: none; } #hud[data-size=mid] .hud-paper:has(li.open) :is(.stock-tip, .advice) { display: none; } #hud[data-size=mid] .night-btn.running .t { font-size: 14px; } #hud[data-size=mid] .hud-paper { padding: 9px 12px; width: min(440px, calc(100vw - 250px)); }
   /* cards and sheets */
   #hud[data-size=mid] > .hud-placing { bottom: calc(var(--bot, 76px) + 8px); padding: 3px 5px 3px 11px; max-width: calc(100vw - 260px); } #hud .hud-placing .t { line-height: 1.15; }
   #hud[data-size=mid] > .hud-nick { left: 4px; right: 4px; top: calc(var(--top, 50px) + 4px); padding: 6px 8px 6px 10px; gap: 10px; align-items: center; } #hud[data-size=mid] .hud-nick .face { width: 44px; height: 44px; } #hud[data-size=mid] .hud-nick > div { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; } #hud[data-size=mid] .hud-nick .who { display: none; } #hud[data-size=mid] .hud-nick p { font-size: 15px; line-height: 1.18; } #hud[data-size=mid] .hud-nick .nb { margin: 0; flex-direction: column; gap: 2px; }
   #hud[data-size=mid] > .hud-insp { left: auto; right: 4px; top: calc(var(--top, 50px) + 4px); bottom: 4px; width: 344px; max-height: none; animation: hud-in .16s; } #hud[data-size=mid] .insp-b { grid-template-columns: 1fr; } #hud[data-size=mid] .insp-b > * { grid-column: 1; grid-row: auto; } #hud[data-size=mid] .insp-h { padding-top: 6px; padding-bottom: 4px; } #hud[data-size=mid] .insp-b { padding: 8px 12px; gap: 8px; flex: 1; } #hud[data-size=mid] .insp-f { padding: 5px 12px 9px; } #hud[data-size=mid] .hud-insp .fig-grid { grid-template-columns: repeat(4, auto); gap: 4px 8px; } #hud[data-size=mid] .hud-insp .fig-grid .ico { display: none; } #hud[data-size=mid] .hud-insp .fig { display: grid; grid-template-columns: 1fr; align-content: start; justify-items: start; gap: 1px; } #hud[data-size=mid] .hud-insp .fig.big b { font-size: 19px; line-height: 1; } #hud[data-size=mid] .hud-insp .fig small { font-size: 11px; line-height: 1.1; }
-  #hud[data-size=mid] > .hud-panel { bottom: 4px; width: calc(100vw - 8px); max-height: calc(100vh - var(--top, 50px) - 8px); } #hud[data-size=mid] .ph { padding: 5px 4px 4px 8px; gap: 9px; min-height: 54px; } #hud[data-size=mid] .ph p { display: none; } #hud[data-size=mid] .ph h2 { font-size: 20px; } #hud[data-size=mid] .ph .machine .ico { width: 28px; height: 28px; } #hud[data-size=mid] .worth b { font-size: 17px; }
+  #hud[data-size=mid] > .hud-panel { bottom: 4px; width: calc(100vw - 8px); max-height: calc(100dvh - var(--top, 50px) - 8px); } #hud[data-size=mid] .ph { padding: 5px 4px 4px 8px; gap: 9px; min-height: 54px; } #hud[data-size=mid] .ph p { display: none; } #hud[data-size=mid] .ph h2 { font-size: 20px; } #hud[data-size=mid] .ph .machine .ico { width: 28px; height: 28px; } #hud[data-size=mid] .worth b { font-size: 17px; }
   #hud[data-size=mid] .ex-tabs { position: absolute; top: 8px; left: 206px; right: 160px; margin: 0; z-index: 2; } #hud[data-size=mid] .ex-body { padding: 9px 12px 12px; }
-  #hud[data-size=mid] .invites { padding: 9px 10px 4px; } #hud[data-size=mid] .invite { min-height: 0; padding: 9px 9px 9px; gap: 4px; } #hud[data-size=mid] .invite .fan, #hud[data-size=mid] .hud-party .have, #hud[data-size=mid] .invite .stamp { display: none; }
+  #hud[data-size=mid] .invites { padding: 9px 10px 4px; } #hud[data-size=mid] .invite { min-height: auto; padding: 7px 9px 9px; gap: 3px; } #hud[data-size=mid] .invite b.display { font-size: clamp(15.5px, 2.4vw, 18px); line-height: 1.1; } #hud[data-size=mid] .invite .blurb { font-size: 15px; line-height: 1.12; min-height: 0; } #hud[data-size=mid] .invite .rows { padding-top: 5px; gap: 3px; } #hud[data-size=mid] .invite .fan, #hud[data-size=mid] .hud-party .have, #hud[data-size=mid] .invite .stamp { display: none; }
   #hud:not([data-size=wide]) > .hud-toasts, #hud:not([data-size=wide]) > .hud-boss { top: calc(var(--top, 50px) + 5px); } #hud[data-size=mid] .bossbar { padding: 3px 12px 5px 6px; } #hud[data-size=mid] .bossbar .bi .ico { width: 28px; height: 28px; } #hud:not([data-size=wide]).has-boss:not([data-panel]) > .hud-toasts { top: calc(var(--top, 50px) + 54px); }
 }
 @media (max-height: 520px) and (min-width: 560px) and (max-width: 760px) { #hud[data-size=mid] .tb-good { gap: 2px; padding: 1px; } #hud[data-size=mid] .tb-good > .ico { width: 19px; height: 19px; } #hud[data-size=mid] .tb-good b { font-size: 13px; } #hud[data-size=mid] .tb-heat .tube { width: 28px; } #hud[data-size=mid] .tb-heat .bulb { width: 22px; height: 22px; } #hud[data-size=mid] .tb-cell { padding: 0 4px; } }
@@ -341,3 +341,95 @@
 @media (max-width: 559px), (max-height: 520px) and (max-width: 1099px) { #hud:has(.hud-right.unfolded) > .hud-nick { display: none; } }      /* one paper at a time */
 @media (max-width: 559px) { #hud[data-size=phone] .bossbar { padding: 5px 10px 7px 6px; gap: 7px; } #hud[data-size=phone] .bossbar b { font-size: min(14px, 3.6vw); white-space: nowrap; } #hud[data-size=phone] .bossbar .num { font-size: 12px; white-space: nowrap; } #hud[data-size=phone] .bossbar .bi .ico { width: 30px; height: 30px; } }
 @media (max-width: 385px) { #hud[data-size=phone] .hud-hero { padding: 6px 5px; gap: 5px; } #hud[data-size=phone] .portrait { width: 40px; height: 40px; } #hud[data-size=phone] .ab { width: 40px; } #hud[data-size=phone] .abil { gap: 3px; } }
+
+/* ───────── the hand, by touch (classes from src/input.js) ─────────
+   by-touch: a finger has something in hand. to-build: and it is for sale. carrying: the finger is on the glass with it now. */
+.tray-row { touch-action: pan-x; } #hud :is(.ab, .portrait) { touch-action: none; } #hud .item { -webkit-touch-callout: none; } .item img { pointer-events: none; }
+#hud:not([data-size=wide]):is(.by-touch, .carrying) > .hud-right, #hud:not([data-size=wide]).to-build .hud-hero { visibility: hidden; }      /* the lawn is wanted; the rest of the furniture can wait outside */
+#hud .hud-placing .go { display: flex; align-items: center; justify-content: center; gap: .4em; min-height: 54px; min-width: 132px; font-size: 19px; font-weight: 600; background: var(--green); color: #04281a; border-color: #b9ffde; box-shadow: 0 0 18px rgba(61, 255, 162, .35); } #hud .hud-placing .go[hidden] { display: none; } #hud .hud-placing .go b { display: inline; font-size: inherit; font-weight: 700; }
+#hud .hud-placing .go[aria-disabled=true] { background: rgba(3, 8, 24, .45); color: var(--dim); border-color: var(--line-dim); box-shadow: none; }
+#hud.by-touch .hud-placing .x { width: 54px; height: 54px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--panel-2); }
+#hud.by-touch > .hud-placing.aloft { pointer-events: none; padding: 7px 14px 8px 12px; } #hud .hud-placing.aloft .x { display: none; }
+#hud:not([data-size=wide]).by-touch > .hud-placing.aloft.high { bottom: auto; top: calc(var(--top, 90px) + 8px); }
+/* upright: the whole width of the thumb's end, where Mr. Gatsby usually sits */
+#hud[data-size=phone].to-build > .hud-placing:not(.aloft) { left: 4px; right: 4px; bottom: calc(var(--traybot, 110px) + 4px); width: auto; max-width: none; transform: none; display: grid; grid-template-columns: 54px auto 1fr; gap: 8px 9px; padding: 9px 10px 10px; } #hud[data-size=phone].to-build > .hud-placing:not(.aloft) > div { grid-column: 2 / -1; } #hud[data-size=phone].to-build > .hud-placing:not(.aloft) .mk { justify-self: center; } #hud[data-size=phone].to-build > .hud-placing:not(.aloft) .go { grid-column: 2 / -1; }
+#hud[data-size=wide].to-build > .hud-placing:not(.aloft) { max-width: 560px; }
+#hud[data-size=phone].by-touch:not(.to-build) > .hud-placing:not(.aloft.high) { bottom: calc(var(--bot, 160px) + 8px); }
+/* on its side: under the right thumb */
+@media (max-height: 520px) and (min-width: 560px) and (max-width: 1099px) {
+  #hud[data-size=mid].to-build > .hud-placing:not(.aloft) { left: auto; right: 4px; transform: none; width: 232px; max-width: none; display: grid; grid-template-columns: 50px 1fr; gap: 6px 8px; padding: 9px; } #hud[data-size=mid].to-build > .hud-placing:not(.aloft) .mk { justify-self: center; } #hud[data-size=mid].to-build .hud-placing .go { min-width: 0; }
+  #hud[data-size=mid].by-touch .hud-placing :is(.x, .go) { min-height: 50px; height: 50px; } #hud[data-size=mid].by-touch .hud-placing .x { width: 50px; }
+}
+
+/* ───────── in the hand ─────────
+   .hand: a phone, either way up (hud.js). What nobody can use at the moment is put away: Mr. Gatsby and his accomplishments by day, the tray and
+   the tape by night. Everything pressed in a hurry is in the lower half, at least 44px, and nothing is set smaller than 12px.
+   The safe-area margins (--sat and friends, base.css) are nought on a desk. */
+#hud > .hud-top { padding: var(--sat) var(--sar) 0 var(--sal); }
+#hud > .hud-menu { margin: var(--sat) var(--sar) 0 0; }
+#hud > .hud-bottom, #hud > .hud-insp { margin: 0 var(--sar) var(--sab) var(--sal); }
+#hud > .hud-right { margin-right: var(--sar); } #hud > .hud-nick { margin-left: var(--sal); } #hud.to-build > .hud-placing:not(.aloft) { margin: 0 var(--sar) 0 var(--sal); } #hud[data-size=wide] > .hud-right { margin-bottom: var(--sab); }
+#hud:not([data-size=wide]) > .hud-nick { margin-right: var(--sar); }
+#hud:not([data-size=wide]) > .hud-panel { margin-bottom: var(--sab); left: calc(50% + (var(--sal) - var(--sar)) / 2); --flick: 1; } #hud:not([data-size=wide]) > .hud-insp { --flick: 1; }
+
+#hud .thumb-clock, #hud .shelf-btn { display: none; }
+#hud:not([data-size=wide]) .hud-right.night .night-btn { display: none; } #hud:not([data-size=wide]) .hud-right.night .thumb-clock { display: grid; grid-template-columns: 1fr 1fr; gap: inherit; order: 2; }
+#hud .thumb-clock .deck-btn { flex-direction: row; justify-content: center; gap: 3px; } #hud .thumb-clock .deck-btn .ico { width: 22px; height: 22px; } #hud .thumb-clock .t { font-size: 14px; } #hud .tc-hold.held { color: #1c1503; background: var(--brass-metal); border-color: #ffe9b0; animation: hud-breathe-in 1.6s infinite; } #hud .tc-pace.idle { opacity: .55; }
+@keyframes hud-breathe-in { 50% { filter: brightness(1.25); } }
+
+/* sheets: a lip to take hold of, a full thumb's width of button, and the lawn behind them does not scroll */
+#hud:not([data-size=wide]) :is(.insp-b, .ex-body, .invites, .led, .guests) { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#hud:not([data-size=wide]) .x { width: 44px; height: 44px; } #hud:not([data-size=wide]) :is(.seg-ctl button, .deal, .ex-tabs button, .menu-item, .stock-tip .st, .guest, .sell, .hud-nick button) { min-height: 44px; } #hud:not([data-size=wide]) .switch.mini { width: 44px; } #hud:not([data-size=wide]) .rule { grid-template-columns: 22px 1fr 24px 44px; }
+#hud:not([data-size=wide]) :is(.fig small, .faces i, .gp .arr, .sym .held, .bars b, .deck-btn small, .night-btn small, .item.fresh::after, .charm .lbl) { font-size: 12px; }
+@media (pointer: coarse) {
+  #hud .insp-h, #hud .ph { touch-action: none; } #hud:not([data-size=wide]) > :is(.hud-insp, .hud-panel) > :is(.insp-h, .ph)::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: var(--brass); opacity: .7; } #hud:not([data-size=wide]) > :is(.hud-insp, .hud-panel) > :is(.insp-h, .ph) { padding-top: 14px; }
+  #hud input[type=range] { height: 44px; } #hud input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -11px; } #hud .switch.mini { min-height: 44px; }
+}
+#hud > .dragged { animation: none !important; } #hud > :is(.hud-insp, .hud-panel) { transition: translate .16s; } #hud > .dragged { transition: none; }
+
+/* the guest of honour, and his wife */
+#hud:not([data-size=wide]) .hud-boss.pair { grid-template-columns: 1fr 1fr; gap: 4px; } #hud:not([data-size=wide]) .pair .num { display: none; } #hud:not([data-size=wide]) .pair .bossbar { gap: 5px; padding: 4px 8px 6px 4px; } #hud:not([data-size=wide]) .pair b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#hud.hand .tb-speed, #hud.no-tape .hud-tape, #hud.hand:not(.is-night) .hud-hero, #hud.furled .hud-tray, #hud.hand .night .party-btn { display: none; } #hud.hand .night .shelf-btn { display: flex; }
+#hud.hand .hud-right .deck-btn.on { background: linear-gradient(180deg, #1fa673, #0c4a37); border-color: var(--green); }
+
+/* upright */
+#hud[data-size=phone] > .hud-panel { max-height: calc(100dvh - 60px - var(--sat) - var(--sab)); }
+#hud .asked, #hud .asked:hover { color: #fff; background: #8c2338; border-color: #ff8a72; justify-content: center; }
+/* The sheet is as tall as what is on it, so its tabs go along the bottom, where they stay put when it changes, and where the thumb is. */
+#hud[data-size=phone] .ex-tabs { order: 9; margin: 0 9px 9px; } #hud[data-size=phone] .ex-body { border-bottom: 1px solid var(--line-dim); margin-bottom: 9px; }
+#hud[data-size=phone] .tb-goods { flex-basis: 100%; } #hud[data-size=phone] .tb-good { min-height: 34px; } #hud[data-size=phone] .tb { padding-block: 3px 4px; row-gap: 0; } #hud[data-size=phone] .tb-heat { order: 0; } #hud[data-size=phone] .tb-btn { width: 44px; height: 44px; }
+#hud[data-size=phone] > .hud-right { bottom: var(--shelf, 104px); grid-template-columns: minmax(0, 1fr) 57px 57px minmax(116px, 1.35fr); }
+#hud[data-size=phone] .guest-strip, #hud[data-size=phone] .night-btn, #hud[data-size=phone] .deck, #hud[data-size=phone] .deck-btn { min-height: 48px; } #hud[data-size=phone] .guest-strip { padding: 3px 8px; gap: 6px; } #hud[data-size=phone] .guest-strip > .ico { display: none; }
+#hud[data-size=phone] .deck { grid-row: 2; align-self: stretch; } #hud[data-size=phone] .night-btn { grid-column: 4; } #hud[data-size=phone] .deck-btn > .ico { width: 24px; height: 24px; }
+#hud[data-size=phone] > .hud-right.night { grid-template-columns: minmax(0, 1fr) 57px 57px; } #hud[data-size=phone] .night .thumb-clock { grid-column: 2 / 4; grid-row: 2; } #hud[data-size=phone] .night .deck { grid-row: 3; } #hud[data-size=phone] .night .deck .deck-btn { min-height: 73px; }
+#hud[data-size=phone] .hud-hero { min-height: 73px; } #hud[data-size=phone] .ab { width: 45px; height: 46px; } #hud[data-size=phone] .charm .lbl { font-size: 12px; } #hud[data-size=phone] .hud-tray { padding: 5px; }
+@media (max-width: 385px) { #hud[data-size=phone] .ab { width: 44px; } #hud[data-size=phone] .portrait { width: 44px; height: 44px; } #hud[data-size=phone] > .hud-right { grid-template-columns: minmax(0, 1fr) 52px 52px minmax(112px, 1.2fr); } #hud[data-size=phone] > .hud-right.night { grid-template-columns: minmax(0, 1fr) 53px 53px; } #hud[data-size=phone] .deck-btn .t { letter-spacing: -.02em; } }
+/* the smallest: the Exchange goes up a row, to make room for his fourth accomplishment */
+@media (max-width: 345px) {
+  #hud[data-size=phone] > .hud-right { grid-template-columns: minmax(0, 1fr) 48px 48px 104px; gap: 3px; } #hud[data-size=phone] .night-btn .t { font-size: 13px; } #hud[data-size=phone] .deck-btn { font-size: 12px; } #hud[data-size=phone] .deck-btn .t { letter-spacing: -.05em; }
+  #hud[data-size=phone] > .hud-right.night { grid-template-columns: minmax(0, 1fr) 46px 46px 66px; } #hud[data-size=phone] .night .deck { display: contents; } #hud[data-size=phone] .night .shelf-btn { grid-column: 4; grid-row: 3; } #hud[data-size=phone] .night .deck .ex-btn { grid-column: 4; grid-row: 2; min-height: 48px; } #hud[data-size=phone] .guest-strip small { font-size: 12px; }
+  #hud[data-size=phone] .item { width: 62px; min-width: 62px; } #hud[data-size=phone] .tb { padding-inline: 2px; } #hud[data-size=phone] .tb-cell { padding: 0 2px; gap: 4px; } #hud[data-size=phone] .tb-heat .tube { width: 26px; } #hud[data-size=phone] .tb-cash { min-width: 56px; } #hud[data-size=phone] .portrait { width: 44px; height: 44px; } #hud[data-size=phone] .hud-hero { padding: 5px 4px; gap: 4px; }
+}
+/* a tablet, or a phone unfolded */
+#hud[data-size=mid] .guest-strip, #hud[data-size=mid] .tray-tab { min-height: 44px; }
+/* Seven sorts of guest do not fit beside the number of them on a half-open telephone: those with no chair fall below the edge, whole, instead of sitting in the text. */
+@media (min-height: 521px) { #hud[data-size=mid]:not(.is-night) .guest-strip .stack { flex: none; } #hud[data-size=mid] .guest-strip .faces { flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 12px 13px; max-height: 28px; padding-right: 5px; overflow: hidden; } }
+@media (hover: none) { #hud kbd { display: none !important; } #hud[data-size=mid] .tb-btn { width: 44px; height: 44px; } }
+@media (min-height: 521px) and (min-width: 560px) and (max-width: 780px) { #hud[data-size=mid] .tb-speed { display: none; } #hud[data-size=mid] .tb-menu { margin-left: auto; } #hud[data-size=mid] .deck-btn { flex-direction: column; gap: 1px; padding: 3px; } #hud[data-size=mid] .deck-btn .t { text-align: center; } #hud[data-size=mid] .deck-btn .t small { display: none; } #hud[data-size=mid] .thumb-clock .deck-btn { flex-direction: row; } }
+/* on its side */
+@media (max-height: 520px) and (min-width: 560px) and (max-width: 1099px) {
+  #hud[data-size=mid] .hud-hero { bottom: var(--shelf, 84px); margin: 0 0 0 var(--sal); } #hud[data-size=mid] .ab { height: 46px; } #hud[data-size=mid] .charm .lbl { font-size: 12px; } #hud[data-size=mid] .tb-btn { width: 44px; height: 44px; }
+  #hud[data-size=mid] > .hud-right { bottom: var(--shelf, 84px); } #hud[data-size=mid] .night .deck-btn { min-height: 52px; } #hud[data-size=mid] .night-btn { min-height: 52px; }
+  #hud[data-size=mid] .hud-paper { width: min(440px, calc(100dvw - 250px - var(--sal) - var(--sar))); max-height: calc(100dvh - var(--top, 50px) - var(--shelf, 84px) - 8px); }
+  #hud[data-size=mid] > .hud-panel { width: calc(100vw - 8px - var(--sal) - var(--sar)); max-height: calc(100dvh - var(--top, 50px) - var(--sab) - 8px); }
+  #hud[data-size=mid] .hud-insp .fig small { font-size: 12px; }
+  #hud[data-size=mid]:not(.by-touch) > .hud-placing { max-width: calc(100vw - 260px - var(--sal) - var(--sar)); }
+  #hud:not([data-size=wide]):has(> .hud-nick:not([hidden], .slim)):not(.has-tool) > .hud-toasts { top: auto; bottom: calc(var(--shelf, 84px) + 6px); }      /* it is rude to talk over Nick */
+  #hud[data-size=mid] .next > .up { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -4px 0 #0b2338, 0 8px 0 #0b2338; }      /* the price of improvement is never below the fold; the reasons for it may be */
+}
+
+/* Nick, when he has made his point: a slip of card with the gist of it. Touch it and he will say it again. */
+#hud .hud-nick .gist { display: none; } #hud .hud-nick.slim { align-items: center; gap: 9px; right: auto; width: max-content; max-width: calc(100vw - 8px - var(--sal) - var(--sar)); min-height: 44px; padding: 4px 13px 4px 7px; cursor: pointer; }
+#hud .hud-nick.slim .face { width: 34px; height: 34px; } #hud .hud-nick.slim > div { display: none; } #hud .hud-nick.slim .gist { display: block; font: 16px/1.15 var(--prose); color: var(--ivory); }
+@media (max-width: 559px) and (max-height: 600px) { #hud .chart { height: 100px; } }      /* so that the buttons under it are on the glass too */

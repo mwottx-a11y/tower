@@ -7,7 +7,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createCamera(getInsets) {
   const cam = new THREE.PerspectiveCamera(35, 1, 0.5, 600);
   const goal = { x: 13.5, z: 8.5, zoom: 1, yaw: 0 }, cur = { x: 13.5, z: 8.5, zoom: 1, yaw: 0 };
-  let W = 1, H = 1, bw = 28, bh = 18, home = { x: 13.5, z: 8.5, dist: 45, yaw: 0 }, trauma = 0, shakeOn = true, time = 0, mode = 'play', intro = 0, introLen = 1;
+  let W = 1, H = 1, bw = 28, bh = 18, home = { x: 13.5, z: 8.5, dist: 45, yaw: 0 }, trauma = 0, shakeOn = true, time = 0, mode = 'play', intro = 0, introLen = 1, before = null;
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // the closer you lean in, the lower you stoop
   const pitchOf = z => (52 - 17 * clamp(Math.log(z) / Math.log(3.6), 0, 1) + 2 * clamp(1 - z, 0, 1)) * DEG;
@@ -29,7 +29,16 @@ export function createCamera(getInsets) {
     }
     return { dist: hi, yaw, x: (bw - 1) / 2 + right[0] * ox + fwd[0] * of, z: (bh - 1) / 2 + right[1] * ox + fwd[1] * of };
   }
-  function refit() { const p = solve(0), q = solve(Math.PI / 2), was = home; home = q.dist * 1.12 < p.dist ? q : p; if (was.yaw !== home.yaw || goal.zoom < 1.05) { goal.x = home.x; goal.z = home.z; } return home; }
+  /** steady: do not turn the board round, though it would now fit better the other way. Nobody asked for that by opening a drawer. */
+  function refit(steady) {
+    const p = solve(0), q = solve(Math.PI / 2), was = home; home = steady ? (was.yaw ? q : p) : q.dist * 1.12 < p.dist ? q : p; home.set = true;
+    if (goal.zoom < 1.05 || !was.set) { goal.x = home.x; goal.z = home.z; }
+    else if (was.yaw !== home.yaw) {      // turned over while leaning in: the same piece of lawn, as close, the other way up
+      const mx = (bw - 1) / 2, mz = (bh - 1) / 2, x = goal.x - (was.x - mx) / goal.zoom, z = goal.z - (was.z - mz) / goal.zoom;
+      goal.x = x + (home.x - mx) / goal.zoom; goal.z = z + (home.z - mz) / goal.zoom; bound();
+    }
+    return home;
+  }
   const bound = () => { const k = clamp((goal.zoom - 1) / 0.9, 0, 1), mx = 2 + (bw / 2 - 1) * k, mz = 2 + (bh / 2 - 0.5) * k; goal.x = clamp(goal.x, home.x - mx, home.x + mx); goal.z = clamp(goal.z, home.z - mz, home.z + mz); };
   function apply(dt) {
     const zoom = cur.zoom, p = pitchOf(zoom), yaw = home.yaw + cur.yaw; let dist = home.dist / zoom, x = cur.x, z = cur.z, pitch = p, y = yaw;
@@ -41,13 +50,19 @@ export function createCamera(getInsets) {
     cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); cam.updateMatrixWorld(); return dist;
   }
   const ground = (cx, cy, out) => { ndc.set(cx / W * 2 - 1, 1 - cy / H * 2); ray.setFromCamera(ndc, cam); const r = ray.ray; if (r.direction.y > -0.02) return null; return out.copy(r.origin).addScaledVector(r.direction, -r.origin.y / r.direction.y); };
+  /** Where a point of the screen will fall on the lawn once the camera has finished getting there. {x, z}, or null for the sky. */
+  function under(q, cx, cy) {
+    const p = pitchOf(q.zoom), y = home.yaw + q.yaw, d = home.dist / q.zoom, t = Math.tan(cam.fov * DEG / 2), nx = (cx / W * 2 - 1) * t * W / H, ny = (1 - cy / H * 2) * t;
+    const s = Math.sin(y), c = Math.cos(y), cp = Math.cos(p), sp = Math.sin(p), drop = sp - ny * cp; if (drop < 0.02) return null;
+    const k = d * sp / drop, F = k * (cp + ny * sp) - cp * d, R = k * nx; return { x: q.x - s * F + c * R, z: q.z - c * F - s * R };
+  }
 
   const api = {
     cam, ray, ground, dist: 45,
     get home() { return home; }, get zoomed() { return cur.zoom; }, get mode() { return mode; }, get introing() { return intro > 0; },
-    size(w, h) { W = w; H = h; cam.aspect = w / h; cam.updateProjectionMatrix(); refit(); },
+    size(w, h) { const same = Math.abs(w - W) < 40 && w > h === W > H; W = w; H = h; cam.aspect = w / h; cam.updateProjectionMatrix(); refit(same); },      // a browser's address bar comes and goes; that is not the phone being turned
     refit,
-    play(map, sweep) { mode = 'play'; cam.fov = 35; cam.updateProjectionMatrix(); bw = map.w; bh = map.h; refit(); goal.x = cur.x = home.x; goal.z = cur.z = home.z; goal.zoom = cur.zoom = 1; goal.yaw = cur.yaw = 0; intro = introLen = sweep || 0.0001; },
+    play(map, sweep) { mode = 'play'; before = null; cam.fov = 35; cam.updateProjectionMatrix(); bw = map.w; bh = map.h; refit(); goal.x = cur.x = home.x; goal.z = cur.z = home.z; goal.zoom = cur.zoom = 1; goal.yaw = cur.yaw = 0; intro = introLen = sweep || 0.0001; },
     film() { mode = 'film'; },
     settle() { intro = Math.min(intro, 0.0001); },
     update(dt, fast) {
@@ -66,6 +81,26 @@ export function createCamera(getInsets) {
     rotate(r) { if (mode !== 'play') return; goal.yaw += r; if (Math.abs(goal.yaw) > Math.PI * 2) { const w = wrap(goal.yaw); cur.yaw += w - goal.yaw; goal.yaw = w; } },
     focus(x, y, zoom) { if (mode !== 'play') return; if (zoom) goal.zoom = clamp(zoom, 0.82, 4.2); goal.x = x; goal.z = y; bound(); },
     reset() { goal.x = home.x; goal.z = home.z; goal.zoom = 1; goal.yaw = 0; },
+    // ── for fingers, which expect the lawn to stay where they are holding it
+    /** The ground under (x0,y0) goes to (x1,y1) while the zoom changes by f. Stiff: at once, with no weight behind it. */
+    move(f, x0, y0, x1, y1, stiff) {
+      if (mode !== 'play' || !(f > 0)) return; intro = Math.min(intro, 0.25);
+      const ox = goal.x, oz = goal.z, z = goal.zoom, p = under(goal, x0, y0); goal.zoom = clamp(z * f, 0.82, 4.2); const q = under(goal, x1, y1);
+      if (p && q) { goal.x += p.x - q.x; goal.z += p.z - q.z; }
+      bound(); if (stiff) { cur.x += goal.x - ox; cur.z += goal.z - oz; cur.zoom *= goal.zoom / z; }
+      if (f < 1 && goal.zoom <= 1) { goal.x += (home.x - goal.x) * 0.25; goal.z += (home.z - goal.z) * 0.25; }
+    },
+    /** Whatever the camera was on its way to, it stops here. */
+    hold() { if (mode === 'play') Object.assign(goal, cur); },
+    /** Closer, with (x, y) in the middle of what the HUD leaves free, remembering how things stood. leave() puts them back; stay() forgets. */
+    lean(x, y, zoom) {
+      if (mode !== 'play') return; if (!before) before = { ...goal, dist: home.dist, turn: home.yaw };
+      goal.zoom = clamp(zoom, 0.82, 4.2); goal.x = x + (home.x - (bw - 1) / 2) / goal.zoom; goal.z = y + (home.z - (bh - 1) / 2) / goal.zoom; bound();
+    },
+    leave() { const q = before; before = null; if (!q || mode !== 'play') return; if (q.zoom < 1.05 || q.turn !== home.yaw || Math.abs(q.dist - home.dist) > 2) { goal.x = home.x; goal.z = home.z; goal.zoom = 1; } else { goal.x = q.x; goal.z = q.z; goal.zoom = q.zoom; } },
+    stay() { before = null; }, get leaning() { return !!before; },
+    /** css px across a tile in the middle of the screen, once settled; and at arm's length. */
+    get tile() { return H / (2 * Math.tan(17.5 * DEG)) / home.dist * goal.zoom; }, get closeness() { return goal.zoom; },
     shake(n = 0.4) { trauma = Math.min(1, trauma + n); }, set shaking(v2) { shakeOn = v2; },
     project(x, y, h, out) { v.set(x, h || 0, y).project(cam); out.x = (v.x + 1) / 2 * W; out.y = (1 - v.y) / 2 * H; out.behind = v.z > 1 || v.z < -1; return out; },
   };

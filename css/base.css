@@ -7,6 +7,7 @@
 @font-face { font-family: Jost; font-weight: 700; src: url(../vendor/fonts/jost-latin-700-normal.woff2) format('woff2'); font-display: swap; }
 :root {
   color-scheme: dark;
+  --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);   /* the notch, the thumb bar, and the rounded corners */
   --midnight: #0a1836; --ink: #071126; --cobalt: #16336e; --cobalt-2: #21468f; --slate: #3a4566;
   --ivory: #fff4dc; --cream: #f3dfae; --brass: #e0b25a; --gold: #ffd36b; --copper: #d07a4a;
   --green: #3dffa2; --green-deep: #0f7a52; --moon: #bfd9ff; --shine: #8ff0e0; --coral: #ff8a72; --lavender: #b79cff; --blood: #e8455f; --ash: #a8a198; --silver: #e9eef5;
@@ -14,27 +15,28 @@
   --display: Limelight, 'Broadway', 'Futura', serif; --ui: Jost, Futura, 'Century Gothic', system-ui, sans-serif; --prose: 'Goudy Bookletter 1911', 'Goudy Old Style', Georgia, serif;
 }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font: 16px/1.45 var(--ui); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font: 16px/1.45 var(--ui); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: fixed; inset: 0; }                                        /* nailed down: Safari will otherwise let the whole house be dragged about by its address bar */
+html { touch-action: manipulation; -webkit-touch-callout: none; }          /* a second tap is a second tap, not a request for a closer look */
+@media (any-pointer: coarse) { body { user-select: none; -webkit-user-select: none; } }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #hud, #screens { position: fixed; inset: 0; pointer-events: none; }
 #hud > *, #screens > * { pointer-events: auto; }
 #screens { z-index: 20; } #hud { z-index: 10; user-select: none; -webkit-user-select: none; }
+#hud { touch-action: none; } #screens .sc { touch-action: pan-x pan-y; }        /* nothing up here pinches. A box that scrolls still scrolls: panning is counted afresh from the scroller down */
+#hud :is(.guests, .insp-b, .ex-body, .invites, .led), #screens :is(.sc-page, .sc-bills, .sc-tabs) { touch-action: pan-x pan-y; }      /* and so, in Safari, is the double tap: five quick sales at the counter are not a request for a closer look */
 .display { font-family: var(--display); font-weight: 400; line-height: 1.05; margin: 0; }
 .prose { font-family: var(--prose); }
 .num { font-variant-numeric: tabular-nums; font-weight: 600; }
 /* A deco panel: chamfered corners, thin double rule. */
 .panel { position: relative; background: var(--panel); border: 1px solid var(--line); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px var(--line-dim), 0 12px 40px rgba(0, 0, 0, .45); border-radius: 3px; }
 button { font: 500 15px/1.2 var(--ui); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 10px 14px; min-height: 40px; cursor: pointer; transition: background .12s, transform .08s, border-color .12s; }
-button:hover:not(:disabled) { background: var(--cobalt-2); border-color: var(--brass); }
+@media (hover: hover) { button:hover:not(:disabled) { background: var(--cobalt-2); border-color: var(--brass); } button.go:hover:not(:disabled) { background: #7dffc2; } }   /* under a thumb, hover sticks */
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 button.go { background: var(--green); color: #04281a; border-color: #c9ffe4; font-weight: 700; }
-button.go:hover:not(:disabled) { background: #7dffc2; }
 button.bad { border-color: var(--blood); color: #ffc4cc; }
 button.quiet { background: transparent; border-color: transparent; color: var(--dim); }
 input[type=range] { accent-color: var(--green); }
-#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; text-align: center; gap: 10px; background: radial-gradient(circle at 50% 42%, #1d4a8a 0, var(--midnight) 45%, var(--ink) 100%); color: var(--cream); font-family: var(--prose); font-size: 18px; transition: opacity .6s; }
-#boot p { margin: 0; } #boot .display { font-size: clamp(32px, 7vw, 60px); color: var(--ivory); }
-#boot.gone { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

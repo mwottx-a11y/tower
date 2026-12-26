@@ -94,22 +94,26 @@ const MUTE = { unlock() {}, handle() {}, update() {}, setMusic() {}, setSfx() {}
 
 export function createAudio(app) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return MUTE;
-  let ph = null, dead = false, mood = 'title', boss = 'klipspringer', music = 0.6, sfx = 0.8, slow = 0.05, last = 0, tidy = 0, beams = 0, quiet = 0;
+  let heard = 0, deaf = 0, ph = null, dead = false, mood = 'title', boss = 'klipspringer', music = 0.6, sfx = 0.8, slow = 0.05, last = 0, tidy = 0, beams = 0, quiet = 0;
   const safe = f => (...a) => { if (dead) return undefined; try { return f(...a); } catch (e) { if (!safe.told) { safe.told = true; console.warn('The band has stopped:', e); } return undefined; } };
   const hidden = () => typeof document !== 'undefined' && document.hidden;
   const set = (p, v) => ph && p.setTargetAtTime(v, ph.ctx.currentTime, 0.04);
 
   function unlock() {
     if (!ph) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* most have none */ }      // a guest in the player's pocket: mind the silent switch, and play under his own music, not over it
       let ctx; try { ctx = new AC({ latencyHint: 'interactive' }); } catch { try { ctx = new AC(); } catch { dead = true; return; } }
       ph = new Phonograph(ctx); ph.music.gain.value = loud(music); ph.sfx.gain.value = loud(sfx); ph.boss = boss; ph.wantMood = mood; ph.nextBar = ctx.currentTime + 0.35;
     }
-    if (ph.ctx.state !== 'running' && ph.ctx.state !== 'closed' && !hidden()) { const p = ph.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (hidden()) return;
+    // After a telephone call the state may be 'interrupted', or claim to be 'running' while the needle stands still. Either way a touch sets it going again.
+    if (ph.ctx.state === 'running' && deaf > 1.5) { deaf = 0; ph.ctx.suspend().then(() => ph.ctx.resume()).catch(() => {}); return; }
+    if (ph.ctx.state !== 'running' && ph.ctx.state !== 'closed') { const p = ph.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   }
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ph) return; try { const p = hidden() ? ph.ctx.suspend() : ph.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* closed */ } });
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ph) return; try { deaf = 0; const p = hidden() ? ph.ctx.suspend() : ph.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* closed */ } });
 
   // Some telephones only believe a finger that has been lifted.
-  if (typeof document !== 'undefined') for (const k of ['pointerup', 'touchend', 'click']) document.addEventListener(k, () => { if (!dead && !(ph && ph.ctx.state === 'running')) unlock(); }, { capture: true, passive: true });
+  if (typeof document !== 'undefined') for (const k of ['pointerup', 'touchend', 'click']) document.addEventListener(k, () => { if (!dead && !(ph && ph.ctx.state === 'running' && deaf <= 1.5)) unlock(); }, { capture: true, passive: true });
 
   // ── where on the picture did that happen? ──
   const spot = (x, y) => {
@@ -158,6 +162,7 @@ export function createAudio(app) {
   function changeMood(name) { if (!MOODS.includes(name)) return; mood = name; quiet = 0; if (ph) { ph.boss = boss; ph.mood(name); } }
   function update(dt, s) {
     if (!ph || ph.ctx.state !== 'running') return;
+    if (ph.ctx.currentTime !== heard) { heard = ph.ctx.currentTime; deaf = 0; } else deaf += dt;
     const now = performance.now() / 1000, gap = last ? Math.min(1.5, now - last) : 0; last = now; slow = Math.max(gap, slow * 0.995);     // how far ahead to write depends on how often we are called
     if (ph.chores.length && gap < 0.06) { const [k, m] = ph.chores.shift(); ph.orch.buffer(k, m); }
     if (s) {

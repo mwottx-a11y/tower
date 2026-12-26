@@ -5,8 +5,11 @@ import { THREE } from '../kit.js';
 const VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const quad = (fs, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vU;\n' + fs, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
 
-export function createPost(renderer) {
+/** thrifty: half the memory and half the traffic for every target but the last (see below). */
+export function createPost(renderer, thrifty = false) {
   const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'), type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  // On a telephone, heat is memory traffic. Nothing here keeps anything in alpha, so 11+11+10 bits of float will do for 16×4, and the grain hides the difference.
+  const tight = thrifty && renderer.extensions.has('EXT_color_buffer_float') ? { format: THREE.RGBFormat, internalFormat: 'R11F_G11F_B10F' } : {};
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mesh = new THREE.Mesh(new THREE.BufferGeometry(), null); mesh.frustumCulled = false; scene.add(mesh);
   mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
   const V2 = () => new THREE.Vector2();
@@ -53,7 +56,7 @@ export function createPost(renderer) {
       gl_FragColor = vec4(e, 1.); }`, U, {});
 
   let W = 1, H = 1, main = null, half = [], softA = null, softB = null, opt = { bloom: 2, soft: true, samples: 4 };
-  const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
+  const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type, ...tight, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   function free() { for (const r of [main, softA, softB, ...half]) r && r.dispose(); main = softA = softB = null; half = []; }
   function build() {
     free(); main = rt(W, H, { depthBuffer: true, samples: opt.samples });

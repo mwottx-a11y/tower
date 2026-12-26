@@ -1,6 +1,6 @@
 // The plate that opens when a structure is selected. Rebuilt only when the structure itself changes shape
 // (another id, level or branch, or the day turning to night); figures are patched in place.
-import { h, ico, set, cls, attr, css, show, disable, off, num, money, trim, pct, clamp, cap, plural, svgEl } from './dom.js';
+import { h, ico, set, cls, attr, css, show, disable, off, sure, num, money, trim, pct, clamp, cap, plural, svgEl } from './dom.js';
 import { arrivals, towerStats, towerFigures, towerNotes, ammoLife, makeRates, industryStatus, stored, sellValue, barPrice, priced, affordable, structName, statRow, TYPE_NAME } from './facts.js';
 import { thumb, recipe } from './tray.js';
 import { STRUCTS } from '../../data/structures.js';
@@ -186,7 +186,7 @@ export function createInspector(app, tips) {
       const k = [st.id, st.key, st.lvl, st.branch, s.phase, s.moon, s.mods.length, s.night].join('/');
       if (k !== key) {
         key = k; const d = STRUCTS[st.key], { P, kids, tally } = d.kind === 'tower' ? tower(s, st) : industry(s, st);
-        const sellN = h('span.num'), sell = h('button.sell', { on: { click: () => app.do({ type: 'sell', id: st.id }) } }, ico('ui.sell'), h('span', 'Sell, ', sellN));
+        const sellN = h('span.num'), sell = h('button.sell', { on: { click: () => { const v = sellValue(app.s, st.id).cash; if (v >= st.spent.cash || sure(app, sell, `Tap again: ${money(st.spent.cash)} spent, ${money(v)} back`)) app.do({ type: 'sell', id: st.id }); } } }, ico('ui.sell'), h('span', 'Sell, ', sellN));
         P.push(s2 => { const v = sellValue(s2, st.id); set(sellN, money(v.cash) + (v.silver ? ` and ${v.silver} silver` : '')); }); live = P;
         const top = el.scrollTop, same = el.dataset.id === String(st.id); el.dataset.id = st.id;
         el.replaceChildren(head(st, d), h('div.insp-b', kids.filter(Boolean)), h('div.insp-f', tally, sell));
