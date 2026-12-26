@@ -1,6 +1,7 @@
 // The West Egg Gazette. headline(book, s) -> {head, sub, items:[{head,text}], weather}
 // `book` is the finished night's ledger ({night, kills, leaks, dreamLost, bounty, tips, speakeasy, trades, stolen, ...}); s is the state at dawn.
 import { STOCKS, STOCK_KEYS, MOON_NAMES } from './goods.js';
+import { ENEMIES } from './enemies.js';
 
 const LEAD = [
   [(b, s) => s.phase === 'won' && s.chapter === 'eastegg', 'East Egg for Sale', 'Count Buchanan Survived by No One. Property Includes Cellar'],
@@ -45,6 +46,9 @@ const ITEMS = [
 ];
 const WEATHER = ['Clear, with a chance of bats.', 'Warm. Something in the hydrangeas.', 'Light airs from East Egg, smelling of lilies.', 'Fog on the Sound, and in the fog, a string quartet.', 'Hot. Ice dear.', 'Fine. Suspiciously so.', 'Mild. Moths of unusual size.'];
 
+/** Why a price moved: its own people, if any of them came last night, and otherwise nobody's guess. */
+const gossip = (s, family, fell) => (!(s.spawns || []).some(q => ENEMIES[q.key] && ENEMIES[q.key].family === family) ? 'None of its people were out that evening, and nobody can say why.' : fell ? 'Several shareholders were staked.' : 'Several shareholders sat up.');
+
 export function headline(book, s) {
   const lead = LEAD.find(l => l[0](book, s)), k = (s.seed * 31 + book.night * 17 + s.chapter.length * 7) >>> 0;
   const special = ITEMS.filter((_, i) => i < 14).filter(i => i[0](book, s)), filler = ITEMS.slice(14);
@@ -56,6 +60,6 @@ export function headline(book, s) {
   for (const y of STOCK_KEYS) { const q = s.stock[y], ch = q.open ? q.p / q.open - 1 : 0; if (!best || Math.abs(ch) > Math.abs(best.ch)) best = { y, ch }; }
   const pct = Math.abs(best.ch * 100).toFixed(1);
   if (Math.abs(best.ch) < 0.002) items.push([null, 'Exchange', 'Trading was thin. The ticker is understood to have been asleep.']);
-  else items.push([null, 'Exchange', `${STOCKS[best.y].name} ${best.ch < 0 ? 'fell' : 'rose'} ${pct} per cent. in the night’s trading. ${best.ch < 0 ? 'Several shareholders were staked.' : 'Several shareholders sat up.'}`]);
+  else items.push([null, 'Exchange', `${STOCKS[best.y].name} ${best.ch < 0 ? 'fell' : 'rose'} ${pct} per cent. in the night’s trading. ${gossip(s, STOCKS[best.y].family, best.ch < 0)}`]);
   return { head: lead[1], sub: lead[2], items: items.map(i => ({ head: i[1], text: i[2] })), weather: `${WEATHER[k % WEATHER.length]} ${MOON_NAMES[s.moon]}.` };
 }

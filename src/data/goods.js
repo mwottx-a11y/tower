@@ -14,7 +14,7 @@ export const GOOD_KEYS = Object.keys(GOODS);
 export const STOCKS = {
   EGG: { name: 'East Egg Trust', family: 'oldmoney', base: 40, vol: 0.02, css: '#ff8f8f', blurb: 'Old Money. Falls when its shareholders are staked.' },
   ASH: { name: 'Valley Ash & Dust', family: 'ash', base: 18, vol: 0.03, css: '#c9c0b4', blurb: 'The restless dead, consolidated.' },
-  WLF: { name: 'Wolfsheim Connections', family: 'wolf', base: 28, vol: 0.045, css: '#e8b75a', blurb: 'Volatile near the full moon.' },
+  WLF: { name: 'Wolfsheim Connections', family: 'wolf', base: 28, vol: 0.033, css: '#e8b75a', blurb: 'Volatile near the full moon.' },
 };
 export const STOCK_KEYS = Object.keys(STOCKS);
 
@@ -28,7 +28,7 @@ export const ECON = {
   leakPush: 0.05,         // price impact per point of dream damage leaked
   pricedIn: 0.6,          // share of tonight's forecast kills already added to the price at dusk
   bondCost: 100, bondCoupon: 18, bondResale: 90, bondMax: 12,
-  loanMaxBase: 300, loanMaxPerNight: 100, loanRate: 0.12,   // compounding every dawn
+  loanMaxBase: 200, loanMaxPerNight: 100, loanRate: 0.2,   // compounding every dawn
   loanCallAt: 1.5,        // debt above this multiple of the credit limit sends the wolves
   bribeBase: 60, bribePerHeat: 2.2, bribeCut: 45,           // the Commissioner's Christmas card
   heatDecay: 6,           // per dawn

@@ -404,12 +404,12 @@ test('bonds pay at dawn and pay back within a chapter', () => {
 
 test('loans compound, are capped, and are called', () => {
   const g = sandbox('eastegg', { night: 1, cash: 0 });
-  const r = g.act({ type: 'borrow', n: 99999 }); assert.equal(r.n, 400); assert.equal(g.s.cash, 400);
+  const r = g.act({ type: 'borrow', n: 99999 }); const lim = eco.creditLimit(g.s), up = 1 + ECON.loanRate; assert.equal(r.n, lim); assert.equal(g.s.cash, lim);
   assert.equal(g.act({ type: 'borrow', n: 1 }).ok, false);
-  skipNight(g); near(g.s.debt, 448); skipNight(g); near(g.s.debt, 501.76, 0.01);
+  skipNight(g); near(g.s.debt, lim * up); skipNight(g); near(g.s.debt, lim * up * up, 0.01);
   assert.equal(g.s.collection, 0);
   g.s.debt = 2000; flush(g); skipNight(g);
-  assert.ok(g.s.collection >= 5); assert.ok(g.s.books.at(-1).interest === 240);
+  assert.ok(g.s.collection >= 5); assert.ok(Math.abs(g.s.books.at(-1).interest - 2000 * ECON.loanRate) < 0.01);
   const owed = g.s.collection; g.act({ type: 'night' });
   assert.ok(g.s.spawns.filter(q => q.key === 'wolf').length >= owed, 'the boys arrive');
   g.s.cash = 1e5; g.act({ type: 'repay', n: 1e9 }); assert.equal(g.s.debt, 0);

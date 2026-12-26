@@ -10,7 +10,7 @@ import { spawnEnemy } from '../src/sim/combat.js';
 import { setup } from '../tools/bot.js';
 
 const run = (g, secs) => { for (let i = Math.round(secs / DT); i > 0 && g.s.phase === 'night'; i--) g.step(); };
-const outlast = g => { let n = 0; while (g.s.phase === 'night' && n++ < 18000) { g.s.dream = g.s.dreamMax; g.step(); } assert.notEqual(g.s.phase, 'night', 'every night ends'); };
+const outlast = g => { let n = 0; const m = g.s.dreamMax; while (g.s.phase === 'night' && n++ < 18000) { g.s.dream = g.s.dreamMax = 1000; g.step(); } g.s.dream = g.s.dreamMax = m; assert.notEqual(g.s.phase, 'night', 'every night ends'); };
 /** Everything that must be true of the state at any instant. */
 function sound(s, note) {
   const walk = (v, at) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), `${note}: ${at} is ${v}`); else if (v && typeof v === 'object') for (const k in v) walk(v[k], `${at}.${k}`); else assert.ok(v !== undefined && typeof v !== 'function', `${note}: ${at}`); };

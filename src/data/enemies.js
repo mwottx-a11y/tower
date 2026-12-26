@@ -114,7 +114,7 @@ export const ENEMIES = {
     tip: 'Sets down coffins as he walks, and they are occupied. Fire suits pine.',
   },
   tom: {
-    name: 'Count Buchanan of East Egg', plural: 'Tom Buchanan', family: 'oldmoney', boss: true, hp: 7200, spd: 0.5, bounty: 500, dream: 19, weight: 30, r: 0.85, noDance: true, armor: 0.3, interest: 0.0022,
+    name: 'Count Buchanan of East Egg', plural: 'Tom Buchanan', family: 'oldmoney', boss: true, hp: 7200, spd: 0.5, bounty: 500, dream: 30, weight: 30, r: 0.85, noDance: true, armor: 0.3, interest: 0.0022,
     res: { moon: 1.35, silver: 1.25, physical: 0.8 },
     phases: [0.66, 0.33],   // at each: brief invulnerability, bats, faster
     bats: 6, charge: { every: 9, t: 2, mul: 2.2 },
