@@ -1,0 +1,40 @@
+/* Shared tokens and primitives. One night palette in every viewer theme. */
+@font-face { font-family: Limelight; src: url(../vendor/fonts/limelight-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Goudy Bookletter 1911'; src: url(../vendor/fonts/goudy-bookletter-1911-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Jost; font-weight: 400; src: url(../vendor/fonts/jost-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Jost; font-weight: 500; src: url(../vendor/fonts/jost-latin-500-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Jost; font-weight: 600; src: url(../vendor/fonts/jost-latin-600-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Jost; font-weight: 700; src: url(../vendor/fonts/jost-latin-700-normal.woff2) format('woff2'); font-display: swap; }
+:root {
+  color-scheme: dark;
+  --midnight: #0a1836; --ink: #071126; --cobalt: #16336e; --cobalt-2: #21468f; --slate: #3a4566;
+  --ivory: #fff4dc; --cream: #f3dfae; --brass: #e0b25a; --gold: #ffd36b; --copper: #d07a4a;
+  --green: #3dffa2; --green-deep: #0f7a52; --moon: #bfd9ff; --shine: #8ff0e0; --coral: #ff8a72; --lavender: #b79cff; --blood: #e8455f; --ash: #a8a198; --silver: #e9eef5;
+  --text: #fbf1da; --dim: #b9c3dc; --panel: rgba(9, 21, 50, .93); --panel-2: rgba(22, 48, 104, .6); --line: rgba(224, 178, 90, .55); --line-dim: rgba(224, 178, 90, .22);
+  --display: Limelight, 'Broadway', 'Futura', serif; --ui: Jost, Futura, 'Century Gothic', system-ui, sans-serif; --prose: 'Goudy Bookletter 1911', 'Goudy Old Style', Georgia, serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font: 16px/1.45 var(--ui); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#hud, #screens { position: fixed; inset: 0; pointer-events: none; }
+#hud > *, #screens > * { pointer-events: auto; }
+#screens { z-index: 20; } #hud { z-index: 10; user-select: none; -webkit-user-select: none; }
+.display { font-family: var(--display); font-weight: 400; line-height: 1.05; margin: 0; }
+.prose { font-family: var(--prose); }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* A deco panel: chamfered corners, thin double rule. */
+.panel { position: relative; background: var(--panel); border: 1px solid var(--line); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px var(--line-dim), 0 12px 40px rgba(0, 0, 0, .45); border-radius: 3px; }
+button { font: 500 15px/1.2 var(--ui); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 10px 14px; min-height: 40px; cursor: pointer; transition: background .12s, transform .08s, border-color .12s; }
+button:hover:not(:disabled) { background: var(--cobalt-2); border-color: var(--brass); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+button.go { background: var(--green); color: #04281a; border-color: #c9ffe4; font-weight: 700; }
+button.go:hover:not(:disabled) { background: #7dffc2; }
+button.bad { border-color: var(--blood); color: #ffc4cc; }
+button.quiet { background: transparent; border-color: transparent; color: var(--dim); }
+input[type=range] { accent-color: var(--green); }
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; text-align: center; gap: 10px; background: radial-gradient(circle at 50% 42%, #1d4a8a 0, var(--midnight) 45%, var(--ink) 100%); color: var(--cream); font-family: var(--prose); font-size: 18px; transition: opacity .6s; }
+#boot p { margin: 0; } #boot .display { font-size: clamp(32px, 7vw, 60px); color: var(--ivory); }
+#boot.gone { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

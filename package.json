@@ -1,0 +1,1 @@
+{ "name": "old-money-never-dies", "version": "1.0.0", "private": true, "type": "module", "description": "The Great Gatsby, with vampires: an industrial, economic tower defense", "scripts": { "start": "node serve.js", "test": "node --test" } }
