@@ -10,11 +10,11 @@ export const ABILITIES = {
     blurb: 'One of those rare smiles with a quality of eternal reassurance in it. Enemies caught in it turn around and walk the other way.',
   },
   shirts: {
-    key: 'W', name: 'Such Beautiful Shirts', cost: 40, cd: 24, target: 'point', radius: 2.6, t: 6, slow: 0.65, weep: 0.3, dps: 14,
+    key: 'W', name: 'Such Beautiful Shirts', cost: 40, cd: 24, target: 'point', radius: 2.6, t: 6, slow: 0.65, weep: 0.3, dps: 12,
     blurb: 'Coral, apple-green, lavender and faint orange, by the armful. Everything beneath them slows, sits down and weeps.',
   },
   light: {
-    key: 'E', name: 'The Green Light', cost: 60, cd: 38, target: 'point', radius: 1.7, t: 4, dps: 130, type: 'moon',
+    key: 'E', name: 'The Green Light', cost: 60, cd: 38, target: 'point', radius: 1.7, t: 4, dps: 150, type: 'moon',
     blurb: 'Minute and far away, until it is not. Burns everything under the beam and shows you the drowned.',
   },
   repeat: {

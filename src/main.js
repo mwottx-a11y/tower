@@ -1,7 +1,9 @@
 // Boot, main loop, input, and the order in which things are said. Everything else lives in its module.
 import { Game } from './sim/game.js';
 import { DT } from './sim/state.js';
-import { CHAPTERS, CHAPTER_KEYS } from './data/chapters.js';
+import { CHAPTER_KEYS } from './data/chapters.js';
+import { DIFFICULTY } from './data/goods.js';
+import { PERKS } from './data/perks.js';
 import { STRUCTS } from './data/structures.js';
 import { ABILITIES } from './data/abilities.js';
 import { PROLOGUE, CHAPTER_STORY, EPILOGUE } from './data/story.js';
@@ -14,13 +16,26 @@ import { createAudio } from './audio/audio.js';
 const KEY = 'old-money-profile-v1';
 const FRESH = () => ({ v: 1, difficulty: 'normal', chapters: {}, pages: 0, perks: [], settings: { music: 0.6, sfx: 0.8, quality: 'auto', shake: true }, tutorial: true, prologue: false, save: null });
 
+/** A profile we can rely on, whatever an older version, a full disk or a curious player left behind. Null if there is nothing to save. */
+function tidy(p) {
+  if (!p || typeof p !== 'object' || p.v !== 1) return null;
+  const f = FRESH(), o = { ...f, ...p }, rec = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), whole = (v, hi) => Math.max(0, Math.min(hi, Math.trunc(Number(v)) || 0)), part = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+  o.settings = { ...f.settings, ...rec(p.settings) };
+  for (const k of ['music', 'sfx']) o.settings[k] = part(o.settings[k], f.settings[k]);
+  if (!Object.hasOwn(DIFFICULTY, o.difficulty)) o.difficulty = f.difficulty;
+  o.chapters = {};
+  for (const k of CHAPTER_KEYS) if (rec(p.chapters)[k]) { const c = rec(p.chapters[k]); o.chapters[k] = { won: !!c.won, stars: whole(c.stars, 3), best: whole(c.best, 9999) }; }
+  o.pages = whole(p.pages, 999);
+  o.perks = Array.isArray(p.perks) ? [...new Set(p.perks)].filter(k => Object.hasOwn(PERKS, k)) : [];
+  if (!['auto', 'low', 'medium', 'high'].includes(o.settings.quality)) o.settings.quality = 'auto';
+  if (o.save) { try { new Game({ load: o.save }); } catch { o.save = null; } } else o.save = null;   // an evening that cannot be continued is not offered
+  if (o.nick !== undefined) o.nick = { ...rec(o.nick) };
+  return o;
+}
 function loadProfile() {
-  const hot = globalThis.claude?.hot?.data?.profile;
-  try {
-    const p = JSON.parse(localStorage.getItem(KEY)) || hot;
-    if (p && p.v === 1) { const f = FRESH(); return { ...f, ...p, settings: { ...f.settings, ...p.settings } }; }
-  } catch { /* private browsing: play on without a memory */ }
-  return hot && hot.v === 1 ? { ...FRESH(), ...hot } : FRESH();
+  let p = null;
+  try { p = tidy(JSON.parse(localStorage.getItem(KEY))); } catch { /* private browsing, or a smudged page: play on without a memory */ }
+  return p || tidy(globalThis.claude?.hot?.data?.profile) || FRESH();
 }
 
 const handlers = {};
@@ -31,44 +46,53 @@ const app = {
   ui: { tool: null, sel: null, hover: null, panel: null, speed: 1 },
   on(n, f) { (handlers[n] = handlers[n] || []).push(f); return () => { handlers[n] = handlers[n].filter(x => x !== f); }; },
   emit(n, d) { for (const f of handlers[n] || []) { try { f(d); } catch (e) { report(e); } } },
-  saveProfile() { try { localStorage.setItem(KEY, JSON.stringify(app.profile)); } catch { /* fine */ } },
+  saveProfile() {
+    try { localStorage.setItem(KEY, JSON.stringify(app.profile)); forgetful = false; return; } catch { /* no room, or no permission */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...app.profile, save: null })); } catch { /* not even the stars */ }   // the stars matter more than the evening
+    if (forgetful === false) forgetful = true;
+  },
 
   do(a) {
     if (!app.game) return { ok: false };
+    if (a.type === 'night' && dawning === app.game) { daybreak(); return { ok: false }; }   // too eager: the paper has not been read, and there may be a caller
     const r = app.game.act(a);
     if (!r.ok && r.why) toast(r.why, 'bad');
     if (r.ok) {
-      if (a.type === 'build' || a.type === 'sell' || a.type === 'choice') autosave();
-      if (a.type === 'sell' && app.ui.sel === a.id) app.select(null);
+      if (a.type !== 'hero' && a.type !== 'thumb') saveSoon();
+      if (a.type === 'sell' || a.type === 'retry') reseat();
+      if (a.type === 'retry') { app.setTool(null); app.audio.mood('day'); }
     }
     app.emit('ui');
     return r;
   },
-  setTool(t) { app.ui.tool = t; if (t) app.ui.sel = null; app.view.select(app.ui.sel); refreshGhost(); app.emit('ui'); },
+  setTool(t) { app.ui.tool = t; app.ui.armed = false; if (t) app.ui.sel = null; app.view.select(app.ui.sel); refreshGhost(); app.emit('ui'); },
   select(id) { app.ui.sel = id; app.ui.tool = null; app.view.select(id); refreshGhost(); app.emit('ui'); },
   setPanel(p) { app.ui.panel = app.ui.panel === p ? null : p; app.emit('ui'); },
   setSpeed(n) { app.ui.speed = n; app.emit('ui'); },
 
   startChapter(key, { endless = false } = {}) {
     enter(new Game({ chapter: key, difficulty: app.profile.difficulty, seed: (Math.random() * 1e9) | 0, perks: app.profile.perks, endless }));
-    const lines = [];
-    if (key === 'westegg' && !app.profile.prologue && !endless) { lines.push(...PROLOGUE); app.profile.prologue = true; app.saveProfile(); }
-    if (!endless) lines.push(...CHAPTER_STORY[key].intro);
-    app.audio.mood('day');
-    app.screens.chapterCard(key, () => (lines.length ? app.screens.dialogue(lines, morning) : morning()));
-    autosave();
+    app.audio.mood('day'); opening(); autosave();
   },
   loadSave() {
     if (!app.profile.save) return false;
-    try { enter(new Game({ load: app.profile.save })); } catch (e) { report(e); app.profile.save = null; app.saveProfile(); return false; }
-    app.audio.mood(app.s.phase === 'night' ? 'night' : 'day');
-    if (app.s.phase === 'night') app.setSpeed(0);
-    if (app.s.phase === 'lost') defeat(); else if (app.s.phase === 'won') victory(); else if (app.s.event) morning();
+    let game;
+    try { game = new Game({ load: app.profile.save }); } catch (e) { report(e); app.profile.save = null; app.saveProfile(); app.screens.title(); return false; }
+    enter(game);
+    const s = app.s; nightMusic();
+    if (s.phase === 'night') { app.setSpeed(0); toast('Everybody is where you left them. The clock is stopped until you start it.'); }
+    else if (s.phase === 'lost') defeat();
+    else if (s.phase === 'day' && s.night === 1 && !s.flags.begun) opening();
+    else daybreak();
     return true;
   },
   quitToTitle() {
-    if (app.game && (app.s.phase === 'day' || app.s.phase === 'night')) autosave();
-    app.game = null; app.ui = { tool: null, sel: null, hover: null, panel: null, speed: 1 };
+    if (app.game) {
+      const g = app.game;
+      // Giving up is not forgetting: the evening is kept as it was before dusk. A season concluded has nothing left to continue.
+      if (g.s.phase === 'won' || (g.s.phase === 'lost' && !g.act({ type: 'retry' }).ok)) { app.profile.save = null; app.saveProfile(); } else autosave();
+    }
+    app.game = null; dawning = null; app.ui = { tool: null, sel: null, hover: null, panel: null, speed: 1 };
     app.view.ghost(null); app.view.select(null); app.view.title(); app.audio.mood('title');
     document.body.classList.remove('playing');
     app.emit('ui'); app.emit('screen', 'title'); app.screens.title();
@@ -76,13 +100,23 @@ const app = {
 };
 globalThis.app = app;   // handy for the curious, and for the playtester
 
+let forgetful = false;   // true once the browser has refused to keep something; 'said' once the player has been told
+let dawning = null;      // the game whose night has just ended and whose paper is not out yet
+let saving = 0;
 const toast = (text, tone = 'info') => app.emit('event', { e: 'toast', text, tone });
 let reported = 0;
 function report(e) { if (reported++ < 20) console.error(e); }
 function autosave() { if (!app.game) return; try { app.profile.save = app.game.save(); app.saveProfile(); } catch (e) { report(e); } }
+/** For the steady trickle of small decisions: write them down together, a moment later. */
+function saveSoon() { if (!saving) saving = setTimeout(() => { saving = 0; autosave(); }, 1200); }
+/** The state may have been swapped for an older one. Let go of anything that is no longer there. */
+function reseat() { if (app.ui.sel !== null && !app.s.structs.some(q => q.id === app.ui.sel)) app.select(null); }
+function nightMusic() { const s = app.s; app.audio.mood(s.phase !== 'night' ? 'day' : s.enemies.some(e => e.boss) ? 'boss' : 'night'); }
+/** In a moment, unless the player has left by then; and never while he is in another room. */
+function soon(ms, f) { const g = app.game, go = () => { if (app.game !== g) return; if (app.screens.open) setTimeout(go, 200); else f(); }; setTimeout(go, ms); }
 
 function enter(game) {
-  app.game = game; acc = 0;
+  app.game = game; acc = 0; dawning = null;
   app.ui = { tool: null, sel: null, hover: null, panel: null, speed: 1 };
   app.screens.close(); app.view.load(app.s);
   document.body.classList.add('playing');
@@ -90,45 +124,67 @@ function enter(game) {
 }
 
 // ───────────────────────── The order of the day ─────────────────────────
+// How far the day has got is written in s.flags, so that a reload picks the conversation up again instead of skipping it:
+//   begun: the chapter's opening has been heard   paper: the last night whose Gazette was read   told: the last night Nick spoke about
+//   award: {stars, pages} once a win has been credited   outro: what became of them has been read
+/** The playbill, and whatever has to be said before the first evening. */
+function opening() {
+  const s = app.s, first = s.chapter === 'westegg' && !app.profile.prologue && !s.endless, lines = s.endless ? [] : [...(first ? PROLOGUE : []), ...CHAPTER_STORY[s.chapter].intro];
+  const begun = () => { if (!app.s) return; app.s.flags.begun = true; if (first) app.profile.prologue = true; autosave(); morning(); };
+  app.screens.chapterCard(s.chapter, () => (lines.length ? app.screens.dialogue(lines, begun) : begun()));
+}
+/** The paper, if it has not been read; then the ending or the caller. */
+function daybreak() {
+  dawning = null;
+  const s = app.s, book = s.books[s.books.length - 1], next = () => (app.s.phase === 'won' ? victory() : morning());
+  if (!book || s.flags.paper === book.night) { next(); return; }
+  app.screens.gazette(book, s, () => { if (!app.s) return; app.s.flags.paper = book.night; autosave(); next(); });
+}
 /** Between waking and the evening: an event to decide, then whatever Nick has to say about tonight. */
 function morning() {
   const s = app.s; if (!s) return;
+  const done = () => { app.screens.close(); if (forgetful === true) { forgetful = 'said'; toast('This browser declines to keep your place. When you close the page, the summer goes with it.', 'bad'); } };
   const talk = () => {
     const lines = !s.endless && CHAPTER_STORY[s.chapter].nights[s.night];
-    if (lines && !app.game.told) { app.game.told = s.night; app.screens.dialogue(lines, () => app.screens.close()); } else app.screens.close();
+    if (lines && s.flags.told !== s.night) app.screens.dialogue(lines, () => { s.flags.told = s.night; autosave(); done(); }); else done();
   };
   if (s.event) app.screens.choice(s.event, talk); else talk();
 }
-function victory() {
+/** Stars and Pages for a chapter won: entered in the profile once, at the moment of winning, not when the curtain call is over. */
+function credit() {
   const s = app.s, key = s.chapter, lost = 1 - s.dream / s.dreamMax;
-  const stars = lost <= 0.2 ? 3 : lost <= 0.5 ? 2 : 1;
-  const c = (app.profile.chapters[key] = app.profile.chapters[key] || { won: false, stars: 0, best: 0 });
-  const pages = Math.max(0, stars - c.stars);
-  c.won = true; c.stars = Math.max(c.stars, stars);
-  app.profile.pages += pages; app.profile.save = null; app.saveProfile();
+  if (s.flags.award) return s.flags.award;
+  const stars = lost <= 0.2 ? 3 : lost <= 0.5 ? 2 : 1, c = record(key), pages = Math.max(0, stars - c.stars);
+  c.won = true; c.stars = Math.max(c.stars, stars); app.profile.pages += pages;
+  return (s.flags.award = { stars, pages });
+}
+const record = key => (app.profile.chapters[key] = app.profile.chapters[key] || { won: false, stars: 0, best: 0 });
+/** Endless: the furthest night reached counts from the moment it is reached. */
+function mark() { const s = app.s; if (s.endless) { const c = record(s.chapter); c.best = Math.max(c.best || 0, s.night); } }
+function victory() {
+  const s = app.s, key = s.chapter, { stars, pages } = credit(); autosave();
   app.audio.mood('victory');
-  const next = CHAPTER_KEYS[CHAPTER_KEYS.indexOf(key) + 1] || null;
-  const lines = [...CHAPTER_STORY[key].outro, ...(next ? [] : EPILOGUE)];
-  app.screens.dialogue(lines, () => app.screens.victory({ chapter: key, stars, pages, next, s: app.s }));
+  const next = CHAPTER_KEYS[CHAPTER_KEYS.indexOf(key) + 1] || null, card = () => { if (!app.s) return; app.s.flags.outro = true; autosave(); app.screens.victory({ chapter: key, stars, pages, next, s: app.s }); };
+  if (s.flags.outro) card(); else app.screens.dialogue([...CHAPTER_STORY[key].outro, ...(next ? [] : EPILOGUE)], card);
 }
 function defeat() {
-  const s = app.s;
-  if (s.endless) { const c = (app.profile.chapters[s.chapter] = app.profile.chapters[s.chapter] || { won: false, stars: 0, best: 0 }); c.best = Math.max(c.best || 0, s.night); app.saveProfile(); }
+  mark(); autosave();
   app.audio.mood('defeat'); app.setTool(null);
-  app.screens.defeat({ s, retry: () => { app.game.act({ type: 'retry' }); app.game.told = app.s.night; app.screens.close(); app.view.load(app.s); app.audio.mood('day'); app.emit('start'); app.emit('ui'); } });
+  app.screens.defeat({ s: app.s, retry: () => { if (!app.do({ type: 'retry' }).ok) return; app.screens.close(); app.view.load(app.s); app.emit('start'); app.emit('ui'); } });
 }
 
 function onEvent(e) {
   app.view.handle(e); app.audio.handle(e); app.emit('event', e);
-  if (e.e === 'dusk') { app.audio.mood('night'); autosave(); if (app.ui.speed === 0) app.setSpeed(1); }
+  if (e.e === 'dusk') { app.audio.mood('night'); autosave(); if (app.ui.speed === 0) app.setSpeed(lastSpeed || 1); }
   if (e.e === 'boss') app.audio.mood('boss');
+  if (e.e === 'rewind') { reseat(); nightMusic(); }
   if (e.e === 'dawn') {
-    app.game.told = null; app.audio.mood('day'); if (app.s.phase !== 'won') autosave();
-    const s = app.s; app.setTool(null);
-    const g = app.game;
-    setTimeout(() => { if (app.game === g) app.screens.gazette(e.book, s, () => (app.s.phase === 'won' ? victory() : morning())); }, 1400);
+    app.audio.mood('day'); app.setTool(null);
+    if (app.s.phase === 'won') credit(); else mark();
+    autosave(); dawning = app.game;
+    soon(1400, () => { if (dawning === app.game) daybreak(); });
   }
-  if (e.e === 'lost') setTimeout(() => { if (app.game && app.s.phase === 'lost') defeat(); }, 1600);
+  if (e.e === 'lost') { mark(); autosave(); soon(1600, () => { if (app.s.phase === 'lost') defeat(); }); }
 }
 
 // ───────────────────────── Pointer and keys ─────────────────────────
@@ -201,6 +257,18 @@ canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel
 canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag) { app.ui.hover = null; refreshGhost(); } });
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing()) app.view.cam.zoom(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
 
+// A second click, or a key still held down, belongs to the screen it was meant for and not to whatever has just replaced it.
+// Without this, folding the paper with a double click also answers the caller behind it.
+let clicked = null;
+addEventListener('click', e => {
+  const at = (e.target.closest && e.target.closest('.sc')) || null, stray = e.detail > 1 && at && clicked && at !== clicked;
+  if (stray) { e.stopPropagation(); e.preventDefault(); } else clicked = at;
+}, true);
+addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && app.screens && app.screens.open) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+// A control that was clicked gives the keyboard back to the lawn; otherwise Space presses it again instead of stopping the clock, and Tab walks the buttons.
+document.getElementById('hud').addEventListener('click', e => { if (e.detail) setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && document.getElementById('hud').contains(a)) a.blur(); }); }, true);
+
 let lastSpeed = 1;
 const held = new Set();
 addEventListener('keyup', e => held.delete(e.key));
@@ -210,11 +278,11 @@ addEventListener('keydown', e => {
   if (!playing() || e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (k.startsWith('arrow')) { held.add(e.key); e.preventDefault(); return; }
-  if (e.repeat) return;
+  if (e.repeat) { if (k === ' ' || k === 'tab') e.preventDefault(); return; }
   const ab = Object.keys(ABILITIES).find(a => ABILITIES[a].key.toLowerCase() === k);
   if (ab) { app.cast(ab); return; }
   if (k === ' ') { if (/button/i.test(e.target.tagName)) e.target.blur(); e.preventDefault(); app.togglePause(); }
-  else if (k === 'escape') { if (app.ui.tool) app.setTool(null); else if (app.ui.panel) app.setPanel(null); else if (app.ui.sel !== null) app.select(null); else app.screens.settings(); }
+  else if (k === 'escape') { const menu = document.querySelector('.tb-menu[aria-expanded="true"]'); if (menu) menu.click(); else if (app.ui.tool) app.setTool(null); else if (app.ui.panel) app.setPanel(null); else if (app.ui.sel !== null) app.select(null); else app.screens.settings(); }
   else if (k === 'tab') { e.preventDefault(); app.setPanel('exchange'); }
   else if (k === 'p') app.setPanel('party');
   else if (k === '+' || k === '=') app.setSpeed(Math.min(3, app.ui.speed + 1));
@@ -249,7 +317,8 @@ function frame(now) {
 }
 
 addEventListener('resize', () => app.view && app.view.resize());
-document.addEventListener('visibilitychange', () => { if (document.hidden && app.game && app.s.phase === 'night') { autosave(); if (app.ui.speed) app.togglePause(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && app.game) { autosave(); if (app.s.phase === 'night' && app.ui.speed) app.togglePause(); } });
+addEventListener('pagehide', autosave);
 
 async function boot() {
   app.audio = createAudio(app);

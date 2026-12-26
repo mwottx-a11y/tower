@@ -20,7 +20,7 @@ export const CAPSULE_SIZE = 5;      // units
 export const LAUNCH_EVERY = 0.35;   // seconds between capsules from one building
 export const AMMO_WANT = 6, AMMO_ORDER = 4;
 export const SERVE_T = 15;          // seconds of high spirits per gin rickey
-export const PARTY_T = 50;          // seconds over which the guests drink
+export const PARTY_T = 50;          // seconds over which the guests drink, at most
 const DISPATCH_TICKS = 3;           // the dispatcher thinks ten times a second
 const MAX_FALL = 0.55;              // a night's kills never push a stock down by more than this (log price), before what was priced in
 const THIN_MARKET = 4;              // on a small night each death is worth this many times ECON.killPush; a crowded one is spread thinner
@@ -441,10 +441,12 @@ function serveBar(s, nd, dt, out) {
   s.heat = clamp(s.heat + nd.row.heat * Math.max(0, 1 - perk(s, 'heat') + mod(s, 'heatgain')), 0, 100);
   out.push({ e: 'sale', id: st.id, good, cash, x: st.cx, y: st.cy });
 }
-/** Tonight's guests drink steadily for the first fifty seconds; if the cellar runs dry they wait, and are served when they can be. */
+/** How long the drinking lasts: until the last of the uninvited has arrived, if that is sooner, so that nobody is out of pocket for a brisk evening. */
+const drinkingTime = s => (s.spawns.length ? clamp(s.spawns[s.spawns.length - 1].t, 10, PARTY_T) : PARTY_T);
+/** Tonight's guests drink steadily for the first fifty seconds or so; if the cellar runs dry they wait, and are served when they can be. */
 function pourParty(s, out) {
   const need = PARTIES[s.party].drinks; if (!need || s.drinks >= need) return;
-  const due = Math.min(need, need * s.nightT / PARTY_T);
+  const due = Math.min(need, need * s.nightT / drinkingTime(s));
   if (s.drinks + 0.5 > due) return;
   const good = stored(s, 'cocktail') > s.reserve.cocktail ? 'cocktail' : stored(s, 'shine') > s.reserve.shine ? 'shine' : null;
   if (!good) return;
@@ -511,7 +513,7 @@ export function buyQuote(s, good, n) {
 }
 /** n>0 sells from storage, n<0 buys into it. Orders are trimmed to what is in the cellar, or what there is room and money for. */
 export function tradeGoods(s, good, n) {
-  if (!GOODS[good]) return { ok: false, why: 'Nobody makes a market in that.' };
+  if (!Object.hasOwn(GOODS, good)) return { ok: false, why: 'Nobody makes a market in that.' };
   n = Math.trunc(n) || 0;
   if (n > 0) {
     n = Math.min(n, Math.floor(stored(s, good)));
@@ -603,7 +605,7 @@ const fee = s => (perk(s, 'nofee') ? 0 : ECON.fee);
 
 /** Buy (n>0) or sell (n<0) shares; selling what you do not own is a short. Trimmed to position limits and purse. */
 export function tradeStock(s, sym, n) {
-  const q = s.stock[sym];
+  const q = Object.hasOwn(STOCKS, sym) ? s.stock[sym] : null;
   if (!q) return { ok: false, why: 'No such security. That has not stopped other brokers.' };
   n = clamp((Math.trunc(n) || 0) + q.pos, -ECON.maxPosition, ECON.maxPosition) - q.pos;
   if (!n) return { ok: false, why: `Forty shares is the most the house may hold, either way.` };
@@ -638,7 +640,7 @@ function unwind(s, sym, m) {
   return { n: m, cash, profit };
 }
 export function closeStock(s, sym) {
-  const q = s.stock[sym];
+  const q = Object.hasOwn(STOCKS, sym) ? s.stock[sym] : null;
   if (!q || !q.pos) return { ok: false, why: 'There is nothing there to close.' };
   return { ok: true, ...unwind(s, sym, Math.abs(q.pos)), price: q.p };
 }
@@ -709,7 +711,11 @@ export function applyFx(s, fx, out) {
   if (fx.debt) s.debt = Math.max(0, s.debt + fx.debt);
   for (const g in fx.goods || {}) {
     const n = fx.goods[g];
-    if (n > 0) { tally(s, 'bought', g, n); salvage(s, g, n); }
+    if (n > 0) {
+      tally(s, 'bought', g, n);
+      const lost = salvage(s, g, n);
+      if (lost > 0) out.push({ e: 'toast', text: `The cellar is full of ${GOODS[g].name.toLowerCase()}. ${lost === n ? 'None of it' : `Only ${n - lost} of the ${n}`} would fit.`, tone: 'info' });
+    }
     else tally(s, 'sold', g, takeStored(s, g, -n));
   }
   for (const g in fx.trend || {}) { s.trend[g] *= fx.trend[g]; s.price[g] *= fx.trend[g]; }
@@ -766,7 +772,7 @@ export function pickEvent(s) {
   if (pool.length) { s.event = pick(s, pool); s.seen.push(s.event); }
 }
 export function choose(s, i, out) {
-  const ev = s.event && EVENTS[s.event], c = ev && ev.choices[i];
+  const ev = s.event && EVENTS[s.event], c = ev && Number.isInteger(i) && ev.choices[i];
   if (!ev) return { ok: false, why: 'Nobody is waiting.' };
   if (!c) return { ok: false, why: 'That was not one of the choices.' };
   const can = canAfford(s, c.fx || {});

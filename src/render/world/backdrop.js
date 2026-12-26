@@ -138,15 +138,21 @@ export function createMotes(shared, map, T) {
   return { group, mats: [mat], geos: [g] };
 }
 
-/** Paper lanterns afloat on the water. Their reflections come from the theme's light list. */
+/** Paper lanterns afloat on the water: shell, paper and flame, three or four draws for the lot. Their reflections come from the theme's light list. */
 export function createLanterns(shared, map) {
   const L = lanterns(map); if (!L.length) return null;
-  const cols = [C.coral, C.lavender, C.orange, 0xff8fb8, C.shine, C.coral, C.lavender, C.orange, C.apple, 0xff8fb8, C.lamp, C.coral], group = new THREE.Group(), it = [];
-  L.forEach((p, i) => {
-    const b = new Builder(), c = cols[i % cols.length]; b.cyl('paint', 0.24, 0.2, 0.05, C.wood, { y: 0.02, seg: 10 }); b.lathe('glow', [[0.07, 0.05], [0.17, 0.12], [0.2, 0.22], [0.17, 0.33], [0.07, 0.4]], c, { seg: 10, boost: 1.0 }); b.ball('glow', 0.06, 0xfff0c8, { y: 0.22, seg: 6, boost: 1.4 }); b.cyl('metal', 0.075, 0.075, 0.03, C.brass, { y: 0.41, seg: 10 }); b.cyl('metal', 0.075, 0.075, 0.03, C.brass, { y: 0.06, seg: 10 });
-    const g = b.build({ cast: false }); g.position.set(p.x, WATER_Y, p.z); group.add(g); it.push(g);
-  });
-  return { group, update(t) { for (let i = 0; i < it.length; i++) { const g = it[i], p = L[i]; g.position.x = p.x + Math.sin(t * 0.23 + i * 2.1) * 0.22; g.position.z = p.z + Math.cos(t * 0.19 + i * 1.3) * 0.22; g.position.y = WATER_Y + Math.sin(t * 0.9 + i * 1.9) * 0.025; g.rotation.set(Math.sin(t * 0.8 + i) * 0.06, i + t * 0.05, Math.cos(t * 0.7 + i * 2) * 0.06); } } };
+  const cols = [C.coral, C.lavender, C.orange, 0xff8fb8, C.shine, C.coral, C.lavender, C.orange, C.apple, 0xff8fb8, C.lamp, C.coral], group = new THREE.Group();
+  const b = new Builder(); b.cyl('paint', 0.24, 0.2, 0.05, C.wood, { y: 0.02, seg: 10 }); b.ball('glow', 0.06, 0xfff0c8, { y: 0.22, seg: 6, boost: 1.4 }); b.cyl('metal', 0.075, 0.075, 0.03, C.brass, { y: 0.41, seg: 10 }); b.cyl('metal', 0.075, 0.075, 0.03, C.brass, { y: 0.06, seg: 10 });
+  const paper = new Builder(); paper.lathe('glow', [[0.07, 0.05], [0.17, 0.12], [0.2, 0.22], [0.17, 0.33], [0.07, 0.4]], 0xffffff, { seg: 10 });
+  const shades = instanced(paper, L.length, { cast: false }), all = [...instanced(b, L.length, { cast: false }), ...shades], tint = new THREE.Color(), o = new THREE.Object3D();
+  L.forEach((p, i) => { for (const m of shades) m.setColorAt(i, tint.set(cols[i % cols.length])); }); group.add(...all);
+  return { group, update(t) {
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i]; o.position.set(p.x + Math.sin(t * 0.23 + i * 2.1) * 0.22, WATER_Y + Math.sin(t * 0.9 + i * 1.9) * 0.025, p.z + Math.cos(t * 0.19 + i * 1.3) * 0.22); o.rotation.set(Math.sin(t * 0.8 + i) * 0.06, i + t * 0.05, Math.cos(t * 0.7 + i * 2) * 0.06); o.updateMatrix();
+      for (const m of all) m.setMatrixAt(i, o.matrix);
+    }
+    for (const m of all) m.instanceMatrix.needsUpdate = true;
+  } };
 }
 
 /** Fireworks over the bay for the title: six bursts of sparks on one draw call, all in the shader. */

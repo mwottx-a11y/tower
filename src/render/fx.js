@@ -9,6 +9,7 @@ import { STRUCTS, statRow } from '../data/structures.js';
 import { ENEMIES } from '../data/enemies.js';
 import { MOON_YIELD } from '../data/goods.js';
 import { DT } from '../sim/state.js';
+import { HERO } from '../data/abilities.js';
 import { T } from './fx/atlas.js';
 import { Particles, style, FLAT, RING, TEXT, FLAP } from './fx/particles.js';
 import { Sprites, Beams, Decals, B, D } from './fx/batches.js';
@@ -16,6 +17,7 @@ import { Debris } from './fx/debris.js';
 import { Tubes } from './fx/tubes.js';
 import { Clock } from './fx/clock.js';
 import { burst } from './fx/fireworks.js';
+import { createStagecraft } from './fx/bosses.js';
 import { K, GOOD, SHIRTS, ARC, BEAD } from './fx/palette.js';
 
 // ───────────────────────────── particle styles ─────────────────────────────
@@ -64,7 +66,10 @@ export function createFX(scene, view) {
   const ribbons = pool(320, () => ({ t: 0, life: 1, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, wa: 0, wb: 0, c: K.white, a: 1, boost: 1 }));
   const columns = pool(8, () => ({ t: 0, life: 1, x: 0, z: 0, w: 1, h: 8, c: K.white, p: 1 }));
   const waves = pool(16, () => ({ t: 0, life: 1, x: 0, z: 0, r: 1, c: K.gold, a: 1 }));
-  const later = pool(48, () => ({ t: 0, fn: null, a: 0, b: 0, c: 0, d: 0 }));       // small scheduled encores
+  const later = pool(96, () => ({ t: 0, fn: null, a: 0, b: 0, c: 0, d: 0 }));       // small scheduled encores
+
+  const tills = pool(12, () => ({ t: 0, x: 0, y: 0, z: 0, n: 0, k: 0, late: false })), shown = pool(16, () => ({ t: 0, x: 0, z: 0, lane: 0 }));     // money being counted, and money lately announced
+  const finale = { on: false, x: 0, z: 0, rest: 0 };                                // the Grand Finale: where the eight shells are bound
 
   // ── scratch ──
   const mz = { x: 0, y: 0, z: 0 }, loc = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 }, hqp = { x: 3, z: 8, w: 4, h: 5 };
@@ -100,17 +105,30 @@ export function createFX(scene, view) {
   }
   const ring = (x, z, r, c, life = 1, c2 = c, y = 0.07) => P.put(WAVE, x, y, z, 0, 0, 0, c, c2, r, life);
   const wash = (x, z, r, c, life = 1, c2 = c) => P.put(GROUND, x, 0.05, z, 0, 0, 0, c, c2, r, life);
-  const flash = (x, y, z, size, c, life = 1) => { P.put(FLARE, x, y, z, 0, 0, 0, K.white, c, size, life); P.put(GLINT, x, y, z, 0, 0, 0, K.white, c, size, life); };
+  const flash = (x, y, z, size, c, life = 1) => { if (view && view.calm) { size *= 0.45; life *= 1.5; } P.put(FLARE, x, y, z, 0, 0, 0, K.white, c, size, life); P.put(GLINT, x, y, z, 0, 0, 0, K.white, c, size, life); };
 
   /** Floating numerals: prefix glyphs, then the figure. */
-  function figure(x, y, z, n, c, size = 1, sign = T.plus, dollar = true, bang = false, life = 1) {
+  function figure(x, y, z, n, c, size = 1, sign = T.plus, dollar = true, bang = false, life = 1, lane = 0) {
     n = Math.round(Math.abs(n)); let k = 0;
     if (bang) digits[k++] = T.bang;
     let c3 = 0; do { if (c3 && c3 % 3 === 0 && k < 9) digits[k++] = T.comma; digits[k++] = T.d0 + n % 10; n = (n / 10) | 0; c3++; } while (n > 0 && k < 9);
     if (dollar) digits[k++] = T.dollar; if (sign) digits[k++] = sign;
-    size *= 0.35 + far * 0.65; const adv = 0.47, w = (k - 1) * adv, vx = rand(-0.12, 0.12), hop = rand(0, 0.12);
-    for (let i = 0; i < k; i++) { DIGIT.tile = digits[k - 1 - i]; O.put(DIGIT, x, y + hop, z, vx, 1.25, 0, c, c, size, life, 0, i * adv - w / 2); }
+    size *= 0.35 + far * 0.65; const adv = 0.47, w = (k - 1) * adv, vx = lane ? 0 : rand(-0.12, 0.12), hop = lane ? 0 : rand(0, 0.1);
+    for (let i = 0; i < k; i++) { DIGIT.tile = digits[k - 1 - i]; O.put(DIGIT, x, y + hop, z, vx, 1.25, 0, c, c, size, life, 0, i * adv - w / 2 + lane); }
   }
+  /** Several people dying together are one sum, not five numerals on top of each other. Late additions stand beside the last figure, not over it. */
+  function till(x, y, z, n) {
+    for (const q of tills) if (q.t > 0 && Math.abs(q.x - x) < 1.4 && Math.abs(q.z - z) < 1.3) { q.n += n; q.k++; q.x += (x - q.x) / q.k; q.z += (z - q.z) / q.k; q.y = Math.max(q.y, y); return; }
+    const q = tills.next(); if (q.t > 0) { q.late = true; ringUp(q); } q.t = crowded(x, z) ? 0.42 : 0.13; q.x = x; q.y = y; q.z = z; q.n = n; q.k = 1; q.late = false;
+  }
+  const crowded = (x, z) => { let c = 0; for (const h of shown) if (h.t > 0 && Math.abs(h.x - x) < 1.6 && Math.abs(h.z - z) < 1.1) c++; return c; };
+  function ringUp(q) {
+    q.t = 0; if (q.n < 0.5) return; let lane = null;
+    for (const l of LANES) { let free = true; for (const h of shown) if (h.t > 0 && h.lane === l && Math.abs(h.x - q.x) < 2 && Math.abs(h.z - q.z) < 1.4) free = false; if (free) { lane = l; break; } }
+    if (lane === null) { if (!q.late) { q.late = true; q.t = 0.4; return; } lane = 0; }      // no room beside the others: count a little longer
+    const h = shown.next(); h.t = 0.85; h.x = q.x; h.z = q.z; h.lane = lane; figure(q.x, q.y, q.z, q.n, K.gold, 0.84 + Math.min(0.5, q.n / 110), T.plus, true, false, 1, lane);
+  }
+  const LANES = [0, 2.6, -2.6];
   function coins(x, y, z, n) {
     for (let i = 0; i < n; i++) { const th = Math.random() * TAU, v = rand(0.4, 1.3); DB.coins.spawn(x, y, z, Math.cos(th) * v, rand(3, 4.6), Math.sin(th) * v, rand(0.75, 1.15), rand(0.85, 1.15)); P.put(GLINT, x + Math.cos(th) * v * 0.3, y + 0.9 + rand(-0.2, 0.2), z + Math.sin(th) * v * 0.3, 0, 0, 0, K.gold, K.gold, 0.6, 1.2, rand(0.1, 0.4)); }
   }
@@ -121,10 +139,12 @@ export function createFX(scene, view) {
   function column(x, z, w, c, life, h = 8, power = 1) { const o = columns.next(); o.p = power; o.t = o.life = life; o.x = x; o.z = z; o.w = w; o.c = c; o.h = h; }
   function soon(t, fn, a = 0, b = 0, c = 0, d = 0) { const o = later.next(); o.t = t; o.fn = fn; o.a = a; o.b = b; o.c = c; o.d = d; }
   function throwShirts(x, y, z, n, r, up, life = 2.4) {
-    for (let i = count(n); i > 0; i--) { const th = Math.random() * TAU, d = r * Math.sqrt(Math.random()) * 2.6; DB.shirts.spawn(x, y, z, Math.cos(th) * d, up * rand(0.6, 1.2), Math.sin(th) * d, life * rand(0.75, 1.2), rand(0.65, 0.86), pick(SHIRTS), rand(0, 0.06)); }
+    for (let i = count(n); i > 0; i--) { const th = Math.random() * TAU, d = r * Math.sqrt(Math.random()) * 2.6; DB.shirts.spawn(x, y, z, Math.cos(th) * d, up * rand(0.6, 1.2), Math.sin(th) * d, life * rand(0.75, 1.2), rand(0.42, 0.58), pick(SHIRTS), rand(0, 0.06)); }
   }
   function sky(d, kind) { const a = hqp.w * 0.9 + 1.5; burst(P, hqp.x + rand(-a, a), rand(3.6, 5.6), hqp.z + rand(-a, a), rand(1.7, 2.5), { density: d, kind }); }
   const encore = o => sky(o.a, null);
+
+  const SC = createStagecraft({ P, DB, BM, GS, column, flash, wash, soon, coins, figure, shake: n => view && view.shake && view.shake(n), density: () => density });
 
   // ───────────────────────────── events ─────────────────────────────
   function shotFired(e, s) {
@@ -175,7 +195,10 @@ export function createFX(scene, view) {
       case 'haberdasher': break;
       default: P.put(GLINT, x, y, z, 0, 0, 0, K.white, e.type === 'moon' ? K.moon : K.gold, 0.7);
     }
-    if (e.crit) { flash(x, y, z, 2.1, K.gold, 1.6); P.put(RAYS, x, y, z, 0, 0, 0, K.warm, K.amber, 0.65, 0.7); figure(e.x, y + 0.75, e.y, e.n, K.gold, 1.25, 0, false, true, 0.9); }
+    if (e.crit) {
+      flash(x, y, z, 2.1, K.gold, 1.6); P.put(RAYS, x, y, z, 0, 0, 0, K.warm, K.amber, 0.65, 0.7);
+      if (!crowded(e.x, e.y)) { const h = shown.next(); h.t = 0.45; h.x = e.x; h.z = e.y; h.lane = 0; figure(e.x, y + 0.75, e.y, e.n, K.coral, 1.1, 0, false, true, 0.8); }
+    }
   }
   function landed(e) {
     const x = e.x, z = e.y;
@@ -185,7 +208,7 @@ export function createFX(scene, view) {
       else if (e.branch === 'a') burst(P, x, rand(1.3, 2.6), z, e.r * rand(1.05, 1.3), { density: d });
       else burst(P, x, 1.35, z, e.r * 1.1, { density: d * 0.9 });
     } else if (e.kind === 'haberdasher') {
-      throwShirts(x, 0.6, z, 9, e.r, 2.3); ring(x, z, e.r * 1.05, K.pink, 1.1, K.lavender); wash(x, z, e.r * 1.2, K.lavender, 1.2);
+      throwShirts(x, 0.6, z, 6, e.r, 2.6, 1.55); ring(x, z, e.r * 1.05, K.pink, 1.1, K.lavender); wash(x, z, e.r * 1.2, K.lavender, 1.2);
       for (let i = count(12); i > 0; i--) P.put(CONFETTI, x, 0.5, z, rand(-2.6, 2.6), rand(1, 3.4), rand(-2.6, 2.6), pick(SHIRTS), K.ivory, 0.9);
       if (e.branch === 'b') { flash(x, 0.5, z, 2, K.ivory, 1.5); puffs(DUST, x, 0.2, z, 7, 2.4, K.ivory, K.ivory, 1, 0.3); }                 // starch
       if (e.branch === 'a') sparks(x, 0.5, z, 10, 3, K.blue, K.violet, 1.1);
@@ -207,15 +230,7 @@ export function createFX(scene, view) {
   }
   function died(e) {
     const x = e.x, z = e.y, def = ENEMIES[e.key] || {}, y = def.fly ? 1.4 : 0.45, cash = e.cash || 0;
-    if (e.boss) {
-      const pal = def.family === 'wolf' ? K.amber : def.family === 'ash' ? K.coral : K.blood;
-      column(x, z, 1.5, pal, 1.0, 10, 0.7); flash(x, 1, z, 3, pal, 2.4); for (let i = 0; i < 3; i++) P.put(WAVE, x, 0.08, z, 0, 0, 0, K.gold, pal, 2.4 + i, 1.4 + i * 0.4, i * 0.13);
-      for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, v = rand(1.5, 4); P.put(BAT, x, rand(0.5, 1.6), z, Math.cos(a) * v, rand(1, 3), Math.sin(a) * v, K.bat, K.bat, rand(0.9, 1.5), 1.4); }
-      puffs(SMOKE, x, 0.6, z, 14, 2.6, K.soot, K.smoke, 1.8, 0.5); for (let i = 0; i < 34; i++) DB.clods.spawn(x, rand(0.4, 1.4), z, rand(-3.5, 3.5), rand(2, 6), rand(-3.5, 3.5), rand(1, 2), rand(0.8, 2), K.ashDark);
-      coins(x, 1, z, 24); figure(x, 2.2, z, cash, K.gold, 2.1, T.plus, true, false, 1.7);
-      for (let i = 0; i < 4; i++) soon(0.25 + i * 0.28, o => burst(P, o.a + rand(-1.4, 1.4), rand(1.8, 3), o.b + rand(-1.4, 1.4), 1.9, { density: 0.7 * density }), x, z);
-      return;
-    }
+    if (e.boss) { SC.exit(e.key, x, z, cash); return; }
     if (def.human) { DB.badges.spawn(x, 0.6, z, rand(-0.8, 0.8), 3.2, rand(-0.8, 0.8), 2.6, 1.25); puffs(DUST, x, 0.2, z, 4, 1.2, K.dust, K.dust, 0.9); P.put(GLINT, x, 0.9, z, 0, 0, 0, K.gold, K.gold, 1, 1.5, 0.25); }
     else if (def.family === 'wolf') {
       for (let i = count(11); i > 0; i--) P.put(FUR, x, y, z, rand(-2.4, 2.4), rand(0.6, 2.8), rand(-2.4, 2.4), K.fur, Math.random() < 0.3 ? K.dust : K.fur, rand(0.8, 1.5));
@@ -231,7 +246,7 @@ export function createFX(scene, view) {
       if (wet) { puffs(FOAM, x, y, z, 12, 3, K.shine, K.moon, 1, 0.1); ring(x, z, 0.8, K.shine, 1); } else for (let i = count(7); i > 0; i--) DB.clods.spawn(x + rand(-0.15, 0.15), rand(0.2, 0.75), z + rand(-0.15, 0.15), rand(-1.5, 1.5), rand(0.5, 2.4), rand(-1.5, 1.5), rand(0.7, 1.4), rand(0.6, 1.2), K.ash);
       if (e.key === 'hearse') { for (let i = 0; i < 16; i++) P.put(PETAL, x, 0.8, z, rand(-2.5, 2.5), rand(1.5, 4), rand(-2.5, 2.5), i % 3 ? K.blood : K.ivory, K.blood, 1.4); flash(x, 0.6, z, 2, K.amber, 1.4); }
     }
-    if (cash > 0) { coins(x, y + 0.1, z, Math.min(7, 1 + Math.floor(cash / 7))); figure(x, y + 0.7, z, cash, K.gold, cash >= 20 ? 1.15 : 0.92); }
+    if (cash > 0) { coins(x, y + 0.1, z, Math.min(7, 1 + Math.floor(cash / 7))); till(x, y + 0.7, z, cash); }
   }
   const HANDLERS = {
     shot: shotFired, hit: struck, boom: landed, chain: lightning, death: died,
@@ -255,11 +270,11 @@ export function createFX(scene, view) {
     spawn(e, s) {
       const x = e.x, z = e.y, def = ENEMIES[e.key] || {};
       if (!def.boss) { if (def.fly) return; if (e.key === 'drowned') ring(x, z, 0.6, K.blue, 1.2); else puffs(DUST, x, 0.1, z, 2, 0.8, K.smoke, K.smoke, 0.9); return; }
-      const c = def.family === 'wolf' ? K.amber : def.family === 'ash' ? K.ash : K.blood;
+      const c = SC.hue(e.key);
       column(x, z, 2.4, c, 1.5, 12, 0.6); flash(x, 1, z, 2.2, c, 3); wash(x, z, 4.5, c, 3.2);
       for (let i = 0; i < 4; i++) P.put(WAVE, x, 0.08, z, 0, 0, 0, c, c, 1.6 + i * 1.1, 1.5 + i * 0.35, i * 0.16);
       for (let i = 0; i < 44; i++) { const a = i / 44 * TAU * 3, r = 2.6 - i / 44 * 1.8; P.put(EMBER, x + Math.cos(a) * r, 0.1 + i * 0.045, z + Math.sin(a) * r, -Math.sin(a) * 2.4, 1.2, Math.cos(a) * 2.4, K.warm, c, 1.5, 1, i * 0.02); }
-      for (let i = 0; i < 14; i++) P.put(BAT, x + rand(-1, 1), rand(0.3, 1.5), z + rand(-1, 1), rand(-2.6, 2.6), rand(1, 3), rand(-2.6, 2.6), K.bat, K.bat, rand(1, 1.6), 1.4, rand(0, 0.6));
+      SC.enter(e.key, x, z);
       puffs(SMOKE, x, 0.2, z, 12, 2.4, K.soot, K.smoke, 1.8, 0.8);
       const b = bolts.next(); b.n = 2; b.t = b.life = 0.32; b.seed = (Math.random() * 1e6) | 0; b.w = 2.4; b.p[0] = x + rand(-1, 1); b.p[1] = 9; b.p[2] = z + rand(-1, 1); b.p[3] = x; b.p[4] = 0.3; b.p[5] = z;
     },
@@ -281,16 +296,16 @@ export function createFX(scene, view) {
     ability(e) {
       const { x, y: z } = e, r = e.r || 2;
       if (e.key === 'smile') { ring(x, z, r * 1.1, K.gold, 1.2); flash(x, 0.6, z, 1.6, K.honey, 1.6); P.put(RAYS, x, 0.6, z, 0, 0, 0, K.gold, K.honey, r * 0.8, 1.2); for (let i = count(30); i > 0; i--) { const a = Math.random() * TAU, q = rand(0.5, 1) * r; P.put(MOTE, x + Math.cos(a) * 0.3, 0.3, z + Math.sin(a) * 0.3, Math.cos(a) * q * 1.6, rand(0.3, 1.4), Math.sin(a) * q * 1.6, K.warm, K.gold, 1.5, 1.4); } }
-      if (e.key === 'shirts') { throwShirts(x, 3.4, z, 22, r, 0.9, 5); ring(x, z, r, K.coral, 1.2, K.lavender); }
+      if (e.key === 'shirts') { throwShirts(x, 3.4, z, 15, r, 0.9, 3.2); ring(x, z, r, K.coral, 1.2, K.lavender); }
       if (e.key === 'light') soon(0.42, o => { ring(o.a, o.b, o.c * 1.6, K.white, 1.3, K.green); ring(o.a, o.b, o.c * 1.05, K.green, 1.0); flash(o.a, 0.5, o.b, 3, K.green, 2.4); wash(o.a, o.b, o.c * 2, K.green, 1.8); sparks(o.a, 0.3, o.b, 24, 5, K.white, K.green, 1.1); }, x, z, r);
     },
     rewind() {
-      CK.start(); reversing = 0.85; for (const a of [bolts, ribbons, columns, waves, later]) for (const o of a) o.t = 0; lastT = null; waits.clear(); flicker = 0;
+      CK.start(); reversing = 0.85; for (const a of [bolts, ribbons, columns, waves, later, tills, shown]) for (const o of a) o.t = 0; SC.clear(); finale.on = false; lastT = null; waits.clear(); flicker = 0;
       for (let i = 0; i < 70; i++) { const a = i / 70 * TAU * 2, r = rand(6, 11), sp = r * 1.05; O.put(INWARD, 14 + Math.cos(a) * r, 0.6 + rand(0, 1.6), 9 + Math.sin(a) * r, -Math.cos(a) * sp + Math.sin(a) * sp * 0.7, rand(-0.2, 0.5), -Math.sin(a) * sp - Math.cos(a) * sp * 0.7, K.gold, K.green, 1, 1, i * 0.008); }
     },
     made(e, s) { const st = find(s.structs, e.id), c = GOOD[e.good]; if (!st || !c) return; const y = topOf(st) - 0.25; P.put(FLARE, st.cx, y, st.cy, 0, 0.3, 0, c, c, st.size > 1 ? 0.95 : 0.6, 1.8); if (st.size > 1) for (let i = count(3); i > 0; i--) P.put(MOTE, st.cx + rand(-0.3, 0.3), y - 0.2, st.cy + rand(-0.3, 0.3), 0, rand(0.6, 1.4), 0, c, c, 1.2); },
-    sale(e, s) { const x = e.x, z = e.y; if (x === undefined) return; const c = GOOD[e.good] || K.gold; coins(x, 1, z, Math.min(4, 1 + Math.floor((e.cash || 0) / 8))); figure(x, 1.6, z, e.cash || 0, K.gold, 0.85); P.put(FLARE, x, 1, z, 0, 0, 0, c, c, 0.9, 1.4); },
-    cash(e, s) { let x = e.x, z = e.y; if (x === undefined || !e.n) return; if (e.n > 0) coins(x, 0.6, z, Math.min(6, 1 + Math.floor(e.n / 10))); figure(x, 1.2, z, e.n, e.n > 0 ? K.gold : K.badText, 0.95, e.n > 0 ? T.plus : T.minus); },
+    sale(e, s) { const x = e.x, z = e.y; if (x === undefined) return; const c = GOOD[e.good] || K.gold; coins(x, 1, z, Math.min(4, 1 + Math.floor((e.cash || 0) / 8))); till(x, 1.6, z, e.cash || 0); P.put(FLARE, x, 1, z, 0, 0, 0, c, c, 0.9, 1.4); },
+    cash(e, s) { let x = e.x, z = e.y; if (x === undefined || !e.n) return; if (e.n > 0) coins(x, 0.6, z, Math.min(6, 1 + Math.floor(e.n / 10))); if (e.n > 0) till(x, 1.2, z, e.n); else figure(x, 1.2, z, e.n, K.badText, 0.95, T.minus); },
     press(e, s) { const st = find(s.structs, e.id); if (!st) return; const m = muzzle(st), y = Math.max(0.7, m.y); ring(st.cx, st.cy, 0.9, K.citrus, 0.8); for (let i = count(12); i > 0; i--) P.put(FOAM, st.cx, y, st.cy, rand(-1.9, 1.9), rand(1.4, 3.4), rand(-1.9, 1.9), i % 3 ? K.citrus : K.lime, K.citrus, 0.95); P.put(FLARE, st.cx, y, st.cy, 0, 0, 0, K.gold, K.citrus, 1); },
     built(e, s) {
       const st = find(s.structs, e.id); if (!st) return; const x = st.cx, z = st.cy, n = st.size || 1; ring(x, z, 0.75 * n, K.gold, 1.1); wash(x, z, n, K.gold, 1.2);
@@ -316,6 +331,21 @@ export function createFX(scene, view) {
   /** Where the green light shines from: the world may tell us, otherwise far out on the bay. */
   function beacon() { const g = view && view.greenLight; if (g && Number.isFinite(g.x)) { mz.x = g.x; mz.y = g.y; mz.z = g.z; } else { mz.x = 32; mz.y = 3.2; mz.z = 8; } return mz; }
 
+  /** Every fifth volley is the last one: the mortar announces it, and when the eighth shell is down a crown opens over the lot. */
+  let finaleN = 0;
+  function finaleOpens(q, s) {
+    finale.on = true; const st = find(s.structs, q.from); if (!st) return; const m = muzzle(st), x = m.x, y = m.y, z = m.z;
+    P.put(FLARE, x, y, z, 0, 0, 0, K.white, K.gold, 3, 2); P.put(RAYS, x, y, z, 0, 0, 0, K.gold, K.coral, 1.1, 1.4); ring(st.cx, st.cy, 1.6, K.gold, 1.5, K.coral); puffs(SMOKE, x, y, z, 6, 1.6, K.smoke, K.smoke, 0.9, 0.12);
+    for (let i = count(26); i > 0; i--) P.put(SPARK, x, y, z, rand(-1, 1), rand(4, 8), rand(-1, 1), K.white, pick(PARTY), 1.2, 2);
+  }
+  function finaleCloses() {
+    finale.on = false; if (finale.rest > 0) return; finale.rest = 1.2; const x = finale.x, z = finale.z;
+    burst(P, x, 3.3, z, 3.1, { kind: 2, density: density * 0.9 }); burst(P, x, 2.9, z, 2.3, { kind: 3, density: density * 0.8, duet: CROWN });
+    for (let i = 0; i < 3; i++) P.put(WAVE, x, 0.08, z, 0, 0, 0, K.gold, i ? K.coral : K.gold, 2.6 + i * 1.1, 1.8, i * 0.13);
+    wash(x, z, 4.2, K.gold, 2.6, K.coral); for (let i = count(30); i > 0; i--) P.put(CONFETTI, x + rand(-2, 2), rand(2.4, 3.8), z + rand(-2, 2), rand(-0.5, 0.5), 0, rand(-0.5, 0.5), pick(PARTY), K.ivory, 1.1, 1.3, rand(0, 0.6));
+    if (view && view.shake) view.shake(0.24);
+  }
+  const CROWN = [{ r: 1, g: 0.13, b: 0.06 }, { r: 0.04, g: 1, b: 0.34 }];
   function drawShot(q, s, alpha) {
     const x = q.px + (q.x - q.px) * alpha, y = q.pz + (q.z - q.pz) * alpha, z = q.py + (q.y - q.py) * alpha;
     let vx = q.x - q.px, vy = q.z - q.pz, vz = q.y - q.py; const stp = Math.hypot(vx, vy, vz) || 1e-4, moved = stp * sdt / DT; vx /= stp; vy /= stp; vz /= stp;
@@ -332,9 +362,10 @@ export function createFX(scene, view) {
       case 'jordan':
         DB.golf.pose(x, y, z, 0, 0, 0, 1.25); GS.add(T.soft, x, y, z, 0.5, K.ice, 1.1); if (moved > 0.01) ribbon(x - vx * moved * 1.04, y - vy * moved * 1.04, z - vz * moved * 1.04, x, y, z, 0.075, 0.075, K.ice, 0.55, 0.95, 1.5); break;
       case 'haberdasher':
-        for (let i = 0; i < 3; i++) DB.shirts.pose(x - vx * i * 0.2 + Math.sin(q.id + i * 2.1) * 0.13, y - vy * i * 0.2 + i * 0.04, z - vz * i * 0.2 + Math.cos(q.id * 1.7 + i) * 0.13, time * (5 + i) + i, q.id + time * 3, time * (4 - i) + q.id, 0.85, SHIRTS[(q.id + i * 2) % SHIRTS.length], q.id + i * 2, 1.3);
+        for (let i = 0; i < 3; i++) DB.shirts.pose(x - vx * i * 0.2 + Math.sin(q.id + i * 2.1) * 0.13, y - vy * i * 0.2 + i * 0.04, z - vz * i * 0.2 + Math.cos(q.id * 1.7 + i) * 0.13, time * (5 + i) + i, q.id + time * 3, time * (4 - i) + q.id, 0.66, SHIRTS[(q.id + i * 2) % SHIRTS.length], q.id + i * 2, 1.3);
         for (let i = flow(16); i > 0; i--) P.put(CONFETTI, x, y, z, rand(-0.5, 0.5), rand(-0.3, 0.5), rand(-0.5, 0.5), pick(SHIRTS), K.ivory, 0.6, 0.6); break;
       case 'fireworks': {
+        if (q.finale) { finaleN++; finale.fx += q.tx; finale.fz += q.ty; if (!finale.on) finaleOpens(q, s); }
         const f = q.branch === 'b' ? K.ember : q.finale ? PARTY[q.id % 4] : K.gold; GS.add(T.soft, x, y, z, 0.5, f, 1.6); GS.add(T.star, x, y, z, 0.5, K.white, 1.6, 1, 1, time * 9);
         BM.add(B.tracer, x - vx * 0.7, y - vy * 0.7, z - vz * 0.7, 0.02, x, y, z, 0.17, f, 1.5, 0.9);
         for (let i = Math.min(10, count(moved * (q.finale ? 9 : 14))); i > 0; i--) { const u = Math.random() * moved; P.put(SPARK, x - vx * u, y - vy * u, z - vz * u, -vx * 1.2 + rand(-0.5, 0.5), -vy * 1.2 + rand(-0.4, 0.4), -vz * 1.2 + rand(-0.5, 0.5), K.warm, f, 0.95, 1.7); }
@@ -374,19 +405,19 @@ export function createFX(scene, view) {
   /** Small enamel roundels over anything that needs the player's attention: one at a time, worst first. */
   function notice(st, s, night) {
     if (st.kind === 'hq') return;
-    const y = topOf(st) + Math.sin(time * 2.4 + st.id) * 0.05, x = st.cx, z = st.cy, orphan = st.comp !== 0 && (st.parent === null || st.parent === undefined);
+    const top = topOf(st) + Math.sin(time * 2.4 + st.id) * 0.05, x = st.cx, z = st.cy, orphan = st.comp !== 0 && (st.parent === null || st.parent === undefined);
     let tile = -1, size = 0.52, alpha = 1;
     const d = STRUCTS[st.key]; if (!d) return;
-    if (st.lock > 0) { tile = T.lock; size = 0.66; if (st.lock < 2) alpha = 0.55 + 0.45 * Math.sin(time * 14); }
-    else if (st.silence > 0) { tile = T.mute; size = 0.54; }
-    else if (st.kind === 'tower' && st.dry && night) { tile = T.dry; size = 0.56; }
-    else if (st.comp !== undefined && st.comp !== 0 && orphan && (st.kind === 'industry' || (statRow(st) || {}).ammo)) { tile = T.unplug; size = 0.54; }
+    if (st.lock > 0) { tile = T.lock; size = 0.6; if (st.lock < 2) alpha = 0.55 + 0.45 * Math.sin(time * 14); }
+    else if (st.silence > 0) { tile = T.mute; size = 0.48; }
+    else if (st.kind === 'tower' && st.dry && night) { tile = T.dry; size = 0.48; }
+    else if (st.comp !== undefined && st.comp !== 0 && orphan && (st.kind === 'industry' || (statRow(st) || {}).ammo)) { tile = T.unplug; size = 0.46; }
     else if (st.kind === 'industry' && night && (st.idle === 'input' || st.idle === 'full')) {
       // Every still waits a moment between pails. Only say so when it has become a habit.
       let w = waits.get(st.id); if (w === undefined) { w = 0; } w += sdt; waits.set(st.id, w);
-      const need = st.idle === 'input' ? 3.5 : 7; if (w > need) { tile = st.idle === 'input' ? T.empty : T.full; size = 0.46; alpha = Math.min(0.92, (w - need) * 2); }
+      const need = st.idle === 'input' ? 3.5 : 7; if (w > need) { tile = st.idle === 'input' ? T.empty : T.full; size = 0.42; alpha = Math.min(0.92, (w - need) * 2); }
     } else if (waits.size && waits.get(st.id)) waits.set(st.id, 0);
-    size *= far;
+    size *= far; const y = top + Math.max(0, size * 0.62 - 0.36);      // the bigger the badge, the higher it hangs: it must not sit on the works
     if (tile >= 0) { GS.add(T.soft, x, y, z, size * 1.7, K.ink, 1, 0, 0.35 * alpha); IS.add(tile, x, y, z, size, K.white, 1, 0, alpha); }
     if (st.servT > 0) { IS.add(T.martini, x, y, z, 0.42 * far, K.white, 1, 0, st.servT < 3 ? 0.5 + 0.5 * Math.sin(time * 9) : 1, Math.sin(time * 3) * 0.14, tile >= 0 ? 0.52 * far : 0, 0); for (let i = flow(1.6); i > 0; i--) P.put(FIZZ, x + rand(-0.2, 0.2), y - 0.3, z, 0, 0.4, 0, K.shine, K.apple, 0.9); }
   }
@@ -421,7 +452,7 @@ export function createFX(scene, view) {
     const top = headOf(en), hurt = en.hp < en.max * 0.995 && en.hp > 0; let row = top;
     if (hurt && !en.boss) { const w = (0.42 + r * 0.75) * (0.5 + far * 0.5), f = clamp01(en.hp / en.max); IS.bar(x, top, z, w, 0.105 * far, f, en.charmT > 0 ? K.gold : f > 0.35 ? K.coral : K.red); row += 0.12 + 0.12 * far; }
     // status: little enamel charms in a row
-    let n = 0; const tear = en.weepT > 0, mark = en.markT > 0, stun = en.stunT > 0, charm = en.charmT > 0, cast = en.lockT > 0;
+    let n = 0; const tear = en.weepT > 0, mark = en.markT > 0, stun = en.stunT > 0, charm = en.charmT > 0, cast = en.lockT > 0 && !en.boss;
     n = tear + mark + stun + charm + cast; if (en.boss) row += 0.12;
     if (n) {
       const g = 0.25 * far; let ox = -(n - 1) * g / 2;
@@ -431,15 +462,27 @@ export function createFX(scene, view) {
       if (stun) { IS.add(T.dizzy, x, row, z, 0.24 * far, K.white, 1, 0, 1, time * 4, ox, 0); ox += g; }
       if (charm) IS.add(T.sun, x, row, z, 0.3 * far, K.white, 1, 0, 1, 0, ox, 0);
     }
-    if (tear && en.slowT > 0 && en.slow >= 0.45 && !en.boss) DB.shirts.pose(x + Math.sin(en.id) * 0.05, top - 0.17, z + 0.02, 0.18 * Math.sin(en.id * 3), (en.dir || 0) + en.id, 0.16 * Math.cos(en.id * 2), 0.78, SHIRTS[en.id % SHIRTS.length], en.id, 0.18, 0.95);   // somebody is wearing it now
+    if (tear && en.slowT > 0 && en.slow >= 0.45 && !en.boss) DB.shirts.pose(x + Math.sin(en.id) * 0.05, top - 0.17, z + 0.02, 0.18 * Math.sin(en.id * 3), (en.dir || 0) + en.id, 0.16 * Math.cos(en.id * 2), 0.6, SHIRTS[en.id % SHIRTS.length], en.id, 0.18, 0.95);   // somebody is wearing it now
     if (en.danceT > 0 && flow(1.8)) P.put(Math.random() < 0.5 ? NOTE : NOTES, x + rand(-0.25, 0.25), top - 0.1, z, rand(-0.4, 0.4), 0.9, 0, pick(PARTY), K.gold, 0.72, 0.75);
     if (en.burnT > 0) for (let i = flow(11); i > 0; i--) P.put(BURN, x + rand(-0.16, 0.16), rand(0.15, 0.6) + (en.fly ? 1.1 : 0), z + rand(-0.16, 0.16), 0, rand(0.6, 1.3), 0, K.warm, K.ember, rand(0.7, 1.2));
     if (en.hasteT > 0 && flow(14)) P.put(SPEED, x + rand(-0.2, 0.2), rand(0.2, 0.7), z + rand(-0.2, 0.2), -Math.sin(en.dir) * 2.4, 0, -Math.cos(en.dir) * 2.4, K.amber, K.red, 1.1);
     if (en.chargeT > 0) for (let i = flow(12); i > 0; i--) { P.put(DUST, x, 0.12, z, -Math.sin(en.dir) * 1.2 + rand(-0.4, 0.4), 0.3, -Math.cos(en.dir) * 1.2 + rand(-0.4, 0.4), K.dust, K.dust, 0.7); P.put(SPEED, x + rand(-0.25, 0.25), rand(0.3, 0.8), z + rand(-0.25, 0.25), -Math.sin(en.dir) * 2, 0, -Math.cos(en.dir) * 2, K.white, K.moon, 0.9); }
     if (def.ward) { DC.add(D.ward, x, 0.05, z, def.ward.range, K.lavender, 0.8, 0.5); }
+    if (en.boss) DC.add(D.court, x, 0.055, z, 1.02 + r * 0.55, SC.hue(en.key), 1, 1);
     if (en.key === 'oldmoney' && !(en.moonT > 0) && flow(0.9)) P.put(GLINT, x + rand(-0.25, 0.25), rand(0.4, 1), z + rand(-0.2, 0.2), 0, 0.5, 0, K.gold, K.gold, 0.55, 2.2);   // interest accrues
     if (def.drain && flow(1.5)) P.put(SIPHON, x + rand(-0.7, 0.7), 1.7, z + rand(-0.7, 0.7), 0, -0.4, 0, K.white, K.white, 0.8);
     if (en.invT > 0 && flow(20)) P.put(BAT, x + rand(-0.5, 0.5), rand(0.4, 1.6), z + rand(-0.5, 0.5), rand(-1.6, 1.6), rand(-0.2, 1), rand(-1.6, 1.6), K.bat, K.bat, rand(0.8, 1.2), 0.5);
+  }
+  /** A ring of the right green under the man in white, a small light over his hat, and a mark where he has been asked to go. */
+  function gatsby(h, s, alpha) {
+    if (h.rest > 0) return;
+    let x = h.px + (h.x - h.px) * alpha, z = h.py + (h.y - h.py) * alpha; if (Math.abs(h.x - x) + Math.abs(h.y - z) > 2) { x = h.x; z = h.y; }
+    const beat = 0.5 + 0.5 * Math.sin(time * 2.2), k = 0.55 + far * 0.45;
+    DC.add(D.hero, x, 0.075, z, 0.62 * k, K.green, 1, 1);
+    const g = view && view.heroObject ? view.heroObject() : null, top = ((g && g.userData.height) || 1.12) + 0.3 + beat * 0.05, w = 0.3 * far;
+    IS.add(T.diamond, x, top, z, w * 1.5, K.ink, 1, 0, 0.75, 0, 0, 0, 0.95); IS.add(T.diamond, x, top, z, w, K.green, 1.15, 0.15, 1, 0, 0, 0, 0.95);
+    if (h.hp < HERO.hp * 0.97) IS.bar(x, top + 0.2 * far, z, 0.72 * (0.5 + far * 0.5), 0.12 * far, clamp01(h.hp / HERO.hp), h.hp > HERO.hp * 0.35 ? K.green : K.red);
+    if (h.tx !== null && h.tx !== undefined && Math.hypot(h.tx - x, h.ty - z) > 0.7) DC.add(D.hero, h.tx, 0.075, h.ty, (0.34 + beat * 0.06) * k, K.green, 1, 0.8);
   }
   const BURN = style({ tile: T.flame, s0: 0.3, s1: 0.1, life: 0.42, hdr: 1.7, drag: 1, grav: 1.2, turb: 0.1, rot: 0, fadeIn: 0.15 });
   const SIPHON = style({ tile: T.coin, s0: 0.2, s1: 0.09, life: 0.6, add: 0, alpha: 1, grav: -3, drag: 0.5, fadeIn: 0.15, rot: 0 });
@@ -450,7 +493,7 @@ export function createFX(scene, view) {
       case 'smile':
         DC.add(D.smile, x, 0.07, z, r * 1.12, K.honey, 0.95, 0.95, age, left); for (let i = flow(9); i > 0; i--) { const a = Math.random() * TAU, d = r * Math.sqrt(Math.random()); P.put(MOTE, x + Math.cos(a) * d, 0.1, z + Math.sin(a) * d, 0, rand(0.5, 1.2), 0, K.warm, K.gold, 1.2, 1.2); } break;
       case 'shirts':
-        DC.add(D.shirts, x, 0.06, z, r * 1.05, K.ivory, 1, 0.62, age, left); if (left > 0.7) for (let i = flow(9); i > 0; i--) { const a = Math.random() * TAU, d = r * 0.92 * Math.sqrt(Math.random()); DB.shirts.spawn(x + Math.cos(a) * d, rand(3.6, 5), z + Math.sin(a) * d, rand(-0.4, 0.4), rand(-1.4, -0.5), rand(-0.4, 0.4), rand(3.2, 4.2), rand(0.65, 0.88), pick(SHIRTS), rand(0, 0.08)); }
+        DC.add(D.shirts, x, 0.06, z, r * 1.05, K.ivory, 1, 0.62, age, left); if (left > 0.7) for (let i = flow(6.5); i > 0; i--) { const a = Math.random() * TAU, d = r * 0.92 * Math.sqrt(Math.random()); DB.shirts.spawn(x + Math.cos(a) * d, rand(3.6, 5), z + Math.sin(a) * d, rand(-0.4, 0.4), rand(-1.4, -0.5), rand(-0.4, 0.4), rand(2.3, 3), rand(0.42, 0.6), pick(SHIRTS), rand(0, 0.08)); }
         for (let i = flow(4); i > 0; i--) P.put(CONFETTI, x + rand(-r, r) * 0.7, rand(2, 3), z + rand(-r, r) * 0.7, 0, -0.3, 0, pick(SHIRTS), K.ivory, 0.8); break;
       case 'light': {
         // Swings in off the bay, then stands.
@@ -459,8 +502,8 @@ export function createFX(scene, view) {
         BM.add(B.volume, bx, by, bz, 0.22, tx, 0.35, tz, r * 1.5, K.green, 0.85 * beat, 0.62 * out, 0.35, 7); GS.add(T.soft, bx, by, bz, 3.2, K.green, 2 * out); GS.add(T.star, bx, by, bz, 3.4, K.white, 1.4 * out, 1, 1, time * 0.5);
         const st = smooth(0.7, 1, k) * out; DC.add(D.glare, tx, 0.07, tz, r * (1.1 + 0.9 * st), K.green, (0.5 + 0.45 * st) * beat, out, age, left);
         if (st > 0) {
-          BM.add(B.column, x, 0.02, z, r * 2.15 * beat, x, 11, z, r * 2.5, K.green, 0.8 * beat, 0.7 * st, 0.25, 3); BM.add(B.column, x, 0.02, z, r * 0.72, x, 11, z, r * 0.85, K.green, 0.95, 0.8 * st, 0.5, 11);
-          GS.add(T.soft, x, 0.4, z, r * 2.2, K.green, 0.35 * st * beat);
+          BM.add(B.column, x, 0.02, z, r * 2.15 * beat, x, 11, z, r * 2.5, K.green, 0.8 * beat, 0.7 * st, 0.25, 3); BM.add(B.column, x, 0.02, z, r * 0.5, x, 11, z, r * 0.62, K.green, 0.9, 0.62 * st, 0.4, 11);
+          GS.add(T.soft, x, 0.4, z, r * 2.2, K.green, 0.2 * st * beat); if (left < 0.5 && left + sdt >= 0.5) goodnight(x, z, r);
           for (let i = flow(46); i > 0; i--) { const a = Math.random() * TAU, q2 = r * Math.sqrt(Math.random()); P.put(MOTE, x + Math.cos(a) * q2, rand(0, 0.5), z + Math.sin(a) * q2, -Math.sin(a) * 0.7, rand(2, 5.4), Math.cos(a) * 0.7, K.white, K.green, rand(1, 2), rand(0.7, 1.3)); }
           for (let i = flow(12); i > 0; i--) P.put(EMBER, x + rand(-r, r) * 0.6, 0.1, z + rand(-r, r) * 0.6, rand(-2, 2), rand(0.6, 2), rand(-2, 2), K.white, K.green, 1.2, 0.7);
         }
@@ -475,6 +518,11 @@ export function createFX(scene, view) {
         }
         break;
     }
+  }
+  /** The green light goes out as a lighthouse does: all at once, leaving its motes behind. */
+  function goodnight(x, z, r) {
+    for (let i = 0; i < 3; i++) P.put(WAVE, x, 0.09, z, 0, 0, 0, K.white, K.green, r * (1.2 + i * 0.5), 1.8, 0.35 + i * 0.12);
+    for (let i = count(46); i > 0; i--) { const a = Math.random() * TAU, d = r * Math.sqrt(Math.random()); P.put(EMBER, x + Math.cos(a) * d, rand(0.1, 3.4), z + Math.sin(a) * d, Math.cos(a) * 0.4, rand(0.2, 1.1), Math.sin(a) * 0.4, K.white, K.green, rand(1, 1.7), 1.7, rand(0, 0.5)); }
   }
   const smooth = (a, b, v) => { v = clamp01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 
@@ -520,10 +568,13 @@ export function createFX(scene, view) {
         notice(st, s, night);
       }
       for (let i = 0; i < s.enemies.length; i++) guest(s.enemies[i], s, alpha);
-      for (let i = 0; i < s.shots.length; i++) drawShot(s.shots[i], s, alpha);
+      finaleN = finale.fx = finale.fz = 0; for (let i = 0; i < s.shots.length; i++) drawShot(s.shots[i], s, alpha);
+      if (finaleN) { finale.on = true; finale.x = finale.fx / finaleN; finale.z = finale.fz / finaleN; } else if (finale.on) finaleCloses();
+      finale.rest = Math.max(0, finale.rest - sdt);
       for (let i = 0; i < s.zones.length; i++) drawZone(s.zones[i], s);
       for (let i = 0; i < s.cars.length; i++) drawCar(s.cars[i], s, alpha);
       for (let i = 0; i < s.capsules.length; i++) capsule(s.capsules[i], alpha);
+      if (s.hero) gatsby(s.hero, s, alpha);
       const h = s.hero; if (h && h.moving && flow(5)) P.put(MOTE, h.x + rand(-0.15, 0.15), 0.06, h.y + rand(-0.15, 0.15), 0, 0.3, 0, K.gold, K.gold, 0.7, 0.8);
       if (night && s.party >= 3 && !reversing && Math.random() < sdt / 3.2) sky(0.5 * density, null);     // a Spectacle is as good as its word
       if (night && s.party > 0) for (let i = flow(s.party * 1.1); i > 0; i--) P.put(CONFETTI, hqp.x + rand(-2, 2), rand(2.2, 3.2), hqp.z + rand(-2, 2), rand(-0.6, 0.6), rand(0, 0.8), rand(-0.6, 0.6), pick(PARTY), K.ivory, 0.8);
@@ -534,6 +585,9 @@ export function createFX(scene, view) {
     for (const r of ribbons) { if (r.t <= 0) continue; r.t -= dt; if (r.t <= 0) continue; const k = r.t / r.life; BM.add(B.ribbon, r.ax, r.ay, r.az, r.wa * (0.25 + 0.75 * k), r.bx, r.by, r.bz, r.wb * (0.25 + 0.75 * k), r.c, r.boost, r.a * k * k, 1); }
     for (const c of columns) { if (c.t <= 0) continue; c.t -= dt; if (c.t <= 0) continue; const k = c.t / c.life, w = c.w * (0.18 + 0.82 * Math.sqrt(k)) * (1 + 0.4 * smooth(0.85, 1, k)); BM.add(B.column, c.x, 0.02, c.z, w, c.x, c.h, c.z, w * 1.25, c.c, 0.8 + 0.5 * k, smooth(0, 0.6, k) * c.p, 0.7 * c.p, c.x); BM.add(B.column, c.x, 0.02, c.z, w * 0.36, c.x, c.h, c.z, w * 0.4, c.p < 1 ? c.c : K.ice, 0.8 * k, k * c.p, c.p, 5); }
     for (const w of waves) { if (w.t <= 0) continue; w.t -= dt; if (w.t <= 0) continue; DC.add(D.scallop, w.x, 0.08, w.z, w.r, w.c, 1.5, w.a, 1 - w.t / w.life); }
+    for (const q of tills) if (q.t > 0 && (q.t -= dt) <= 0) ringUp(q);
+    for (const h of shown) if (h.t > 0) h.t -= dt;
+    SC.daisy(dt, beacon(), time);
     for (const o of later) { if (o.t <= 0) continue; o.t -= dt; if (o.t <= 0 && o.fn) { o.fn(o); o.fn = null; } }
     for (const b of bolts) {
       if (b.t <= 0) continue; b.t -= dt; if (b.t <= 0) continue;
@@ -552,7 +606,7 @@ export function createFX(scene, view) {
       }
     }
     if (flicker > 0) {                                                 // Daisy's light gutters, far across the water
-      flicker -= dt; const b = beacon(), on = Math.sin(time * 47) + Math.sin(time * 31) > -0.2 ? 1 : 0.1; GS.add(T.soft, b.x, b.y, b.z, 2.4 * on, K.green, 1.3 * clamp01(flicker * 2)); GS.add(T.star, b.x, b.y, b.z, 2.2 * on, K.green, 1.6 * clamp01(flicker * 2));
+      flicker -= dt; const b = beacon(), on = Math.sin(time * 47) + Math.sin(time * 31) > -0.2 || (view && view.calm) ? 1 : 0.1; GS.add(T.soft, b.x, b.y, b.z, 2.4 * on, K.green, 1.3 * clamp01(flicker * 2)); GS.add(T.star, b.x, b.y, b.z, 2.2 * on, K.green, 1.6 * clamp01(flicker * 2));
     }
   }
 
@@ -572,12 +626,12 @@ export function createFX(scene, view) {
   }
 
   function clear() {
-    for (const a of [bolts, ribbons, columns, waves, later]) for (const o of a) o.t = 0;
-    P.clear(); O.clear(); DB.clear(); TB.clear(); CK.clear(); waits.clear(); enById.clear(); lastT = null; reversing = 0; flicker = 0; heat = 0;
+    for (const a of [bolts, ribbons, columns, waves, later, tills, shown]) for (const o of a) o.t = 0;
+    SC.clear(); finale.on = false; finale.rest = 0; P.clear(); O.clear(); DB.clear(); TB.clear(); CK.clear(); waits.clear(); enById.clear(); lastT = null; reversing = 0; flicker = 0; heat = 0;
     begin(); GS.end(); IS.end(); BM.end(); DC.end(); DB.end(0); filled = false;
   }
   /** 'low' halves the confetti; the information (icons, beams, tubes) never changes. */
-  function setQuality(q) { density = q === 'low' ? 0.5 : q === 'medium' ? 0.8 : 1; }
+  function setQuality(q) { density = { high: 1, medium: 0.85, low: 0.55, dire: 0.4 }[q] || 1; }
 
   return { handle, sync, update, clear, setQuality, stats: () => ({ particles: P.top, sprites: GS.n + IS.n, beams: BM.n }) };
 }

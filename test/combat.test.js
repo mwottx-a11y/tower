@@ -286,6 +286,17 @@ test('the Death Car knocks them back, and the Circus Wagon is two cars and small
   const c = bench(); const st = stocked(put(c.s, 'garage', 16, 7, 3, 'b')); dummy(c, 'crasher', MID - 4); const cash = c.s.cash;
   const evs = tick(c, 5); assert.equal(seen(evs, 'car').length, 2); assert.equal(c.s.cash - cash, 8); assert.ok(st.shots === 1);
 });
+test('five Death Cars and a band delay a mending guest, but cannot hold him for ever', () => {
+  const b = bench(); b.s.moon = 4;
+  for (const [x, y] of [[13, 0], [16, 0], [18, 1], [18, 4], [12, 5]]) stocked(put(b.s, 'garage', x, y, 3, 'a'));
+  put(b.s, 'orchestra', 16, 5, 3, 'a'); for (const y of [4, 5, 6]) put(b.s, 'haberdasher', 14, y, 3, 'b');
+  const e = K.spawnEnemy(b.s, b.map, 'wolf', 0, 10); e.hp = e.max = e.max0 = 1e6;
+  tick(b, 600, s => s.enemies.length > 0);
+  assert.equal(b.s.stats.leaks + b.s.stats.kills, 1, `still there at ${e.d.toFixed(1)} of ${e.len}, after ${e.knocks} cars`);
+  // and the first few cars are as good as they ever were
+  const c = bench(), one = dummy(c, 'crasher', MID - 4); stocked(put(c.s, 'garage', 16, 7, 3, 'a')); let at = one.d;
+  for (let i = 0; i < 4; i++) { at = one.d; tick(c, 60, () => one.d === at); assert.ok(Math.abs(at - one.d - 1.6) < 1e-6, `car ${i + 1} threw him ${at - one.d}`); one.d = MID - 4; }
+});
 test('a garage far from the road says so', () => {
   const { s } = bench();
   assert.ok(K.towerStats(s, { key: 'garage', lvl: 1, cx: 3, cy: 2 }).noRoad);

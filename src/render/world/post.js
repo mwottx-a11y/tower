@@ -52,30 +52,33 @@ export function createPost(renderer) {
       float g = hash(gl_FragCoord.xy * .0137 + fract(time) * 7.13) - .5; e += g * grain * mix(vec3(.030, .026, .020), vec3(.012), l) ;
       gl_FragColor = vec4(e, 1.); }`, U, {});
 
-  let W = 1, H = 1, main = null, half = [], softA = null, softB = null, opt = { bloom: true, soft: true, samples: 4 };
+  let W = 1, H = 1, main = null, half = [], softA = null, softB = null, opt = { bloom: 2, soft: true, samples: 4 };
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   function free() { for (const r of [main, softA, softB, ...half]) r && r.dispose(); main = softA = softB = null; half = []; }
   function build() {
     free(); main = rt(W, H, { depthBuffer: true, samples: opt.samples });
-    if (opt.bloom) { let w = W / 2, h = H / 2; for (let i = 0; i < 6 && Math.min(w, h) > 6; i++) { half.push(rt(w, h)); w /= 2; h /= 2; } }
+    if (opt.bloom) { let w = W / opt.bloom, h = H / opt.bloom;      // bloom is the divisor of its first, dearest pass: 2 is a half, 4 a quarter
+      for (let i = 0; i < (opt.bloom > 2 ? 5 : 6) && Math.min(w, h) > 6; i++) { half.push(rt(w, h)); w /= 2; h /= 2; } }
     if (opt.bloom && opt.soft) { softA = rt(W / 2, H / 2); softB = rt(W / 4, H / 4); }
-    final.defines = opt.bloom ? { FULL: 1 } : {}; final.needsUpdate = true;
+    const full = opt.bloom ? 1 : 0; if ((final.defines.FULL || 0) !== full) { final.defines = full ? { FULL: 1 } : {}; final.needsUpdate = true; }
   }
   const pass = (m, target) => { mesh.material = m; renderer.setRenderTarget(target); renderer.render(scene, cam); };
   return {
     U,
-    config(o) { opt = o; build(); },
+    config(o) { if (main && o.bloom === opt.bloom && o.soft === opt.soft && o.samples === opt.samples) return; opt = o; build(); },
+    /** Everything the darkroom will ever need, for compiling ahead of time. */
+    materials: [bright, down, up, final], cam,
     size(w, h) { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); if (w === W && h === H && main) return; W = w; H = h; build(); },
     render(sc, camera, time) {
       renderer.setRenderTarget(main); renderer.render(sc, camera);
       renderer.shadowMap.needsUpdate = false;
       if (opt.bloom) {
         const auto = renderer.autoClear; renderer.autoClear = false;
-        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1 / W, 1 / H); pass(bright, half[0]);
+        bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(opt.bloom / 2 / W, opt.bloom / 2 / H); pass(bright, half[0]);
         for (let i = 1; i < half.length; i++) { down.uniforms.t.value = half[i - 1].texture; down.uniforms.px.value.set(1 / half[i - 1].width, 1 / half[i - 1].height); pass(down, half[i]); }
         for (let i = half.length - 1; i > 0; i--) { up.uniforms.t.value = half[i].texture; up.uniforms.px.value.set(1 / half[i].width, 1 / half[i].height); up.uniforms.k.value = i > 3 ? 0.95 : 0.8; pass(up, half[i - 1]); }
         if (softA && U.soft.value > 0) { down.uniforms.t.value = main.texture; down.uniforms.px.value.set(1.5 / W, 1.5 / H); pass(down, softA); down.uniforms.t.value = softA.texture; down.uniforms.px.value.set(1.5 / softA.width, 1.5 / softA.height); pass(down, softB); U.s.value = softB.texture; } else U.s.value = main.texture;
-        U.b.value = half[0].texture; renderer.autoClear = auto;
+        U.b.value = half[0].texture; if (opt.bloom > 2) U.bloom.value *= 1.18;      /* one octave fewer in the sum */ renderer.autoClear = auto;
       }
       U.t.value = main.texture; U.time.value = time % 61; U.aspect.value = W / H; pass(final, null);
     },

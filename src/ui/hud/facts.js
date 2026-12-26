@@ -4,6 +4,7 @@ import { ENEMIES } from '../../data/enemies.js';
 import { GOODS, GOOD_KEYS, STOCKS, STOCK_KEYS, ECON, MOON_YIELD } from '../../data/goods.js';
 import { CHAPTERS, unlocked } from '../../data/chapters.js';
 import { perk, mod } from '../../sim/state.js';
+import { pathAt } from '../../sim/map.js';
 import * as combat from '../../sim/combat.js';
 import * as economy from '../../sim/economy.js';
 import * as buildSim from '../../sim/build.js';
@@ -135,6 +136,12 @@ export function makeRates(s, key, lvl, pool) {
   return { in: scale(m.in), out: scale(m.out), time: m.time / Math.max(0.01, mul) };
 }
 
+/** Tiles of road within reach of (x, y), over every path. */
+export function roadSeen(map, x, y, range, min = 0) {
+  let n = 0; for (const p of map.paths) for (let q = 0.25; q < p.len; q += 0.5) { const a = pathAt(p, q), d = Math.hypot(a.x - x, a.y - y); if (d <= range && d >= min) n += 0.5; }
+  return n;
+}
+
 // ───────────────────────── why it is idle ─────────────────────────
 const MAKER = { moonlight: ['moondish', 'a Moon Dish'], ash: ['dredge', 'an Ash Dredge on an ash heap'], shine: ['still', 'a Copper Still'], cocktail: ['press', 'a Citrus Press'], silver: ['foundry', 'a Silver Foundry'] };
 /** { state:'work'|'rest'|'warn'|'bad', head, text } — plain words, and what to do about it. */
@@ -216,6 +223,8 @@ export function advice(s, fc = forecast(s)) {
   if (has('agent')) return 'Agents tonight. They padlock works within reach of the road.';
   if ((has('wolf') || has('wolfsheim')) && !own('typewriter')) return 'Wolves mind silver a great deal. Consider a Typewriter.';
   if (has('dowager')) return 'Chaperones shield the rest. Set a tower to Strongest.';
+  const last = s.books[s.books.length - 1];
+  if (last && last.leaks) return `${cap(word(last.leaks))} got in last night. More guns, or better ones, before more of anything else.`;
   return null;
 }
 export { structName, statRow, money };

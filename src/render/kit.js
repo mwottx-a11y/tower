@@ -28,6 +28,22 @@ export function mats() {
   return _mats;
 }
 
+const _understudies = new WeakMap(), _depths = [];
+/**
+ * three.js keeps one compiled program per material, and rebuilds its whole description each time the same material is used now for a plain mesh,
+ * now for an instanced one, now for an instanced one with colours. Give each habit its own copy. Call on a finished group; harmless to repeat.
+ */
+export function untangle(root) {
+  const habit = o => (o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0);
+  root.traverse(o => {
+    if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return; const m = o.material, h = habit(o); let u = _understudies.get(m);
+    if (!u) { _understudies.set(m, (u = Object.values(mats()).includes(m) ? { 0: m } : { [h]: m })); m.addEventListener('dispose', () => { for (const k in u) if (u[k] !== m) u[k].dispose(); _understudies.delete(m); }); }
+    if (!u[h]) { const c = (u[h] = m.clone()); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; _understudies.set(c, u); }
+    o.material = u[h];
+    if (h && o.castShadow && !o.customDepthMaterial && !(m.alphaTest > 0)) o.customDepthMaterial = _depths[h] = _depths[h] || new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  });
+}
+
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 /**

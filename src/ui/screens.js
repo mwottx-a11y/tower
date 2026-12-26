@@ -16,12 +16,14 @@ import { canAfford } from '../sim/economy.js';
 import { iconMarkup, moonPath } from './icons.js';
 import { portrait, castName } from './portraits.js';
 import { cover, engraving, fan, star, rule } from './art.js';
+import { keepInView } from './keepinview.js';
 
 const CHAPTER_NO = ['', 'The First Chapter', 'The Second Chapter', 'The Third Chapter', 'The Fourth Chapter', 'The Last Chapter'];
 const nf = new Intl.NumberFormat('en-US');
 const usd = v => (v < -0.5 ? '−$' : '$') + nf.format(Math.abs(Math.round(v)) || 0);
 const plural = (n, one, many = one + 's') => `${nf.format(n)} ${n === 1 ? one : many}`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = () => matchMedia('(hover: none)').matches;      // no mouse: say "tap", and leave the keys out of it
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 /** Straight quotes in the data become printers' quotes on the page. */
 const curl = t => String(t).replace(/(^|[\s(—])"/g, '$1“').replace(/"/g, '”').replace(/(\w)'(\w)/g, '$1’$2').replace(/'/g, '’');
@@ -45,7 +47,7 @@ const ico = (name, size) => el('span.sc-ico', { html: iconMarkup(name, { size })
 
 export function createScreens(root, app) {
   const layers = { base: null, over: null };
-  let stopTyping = null;
+  keepInView(app);
   const sound = n => { try { app.audio && app.audio.ui && app.audio.ui(n); } catch { /* silence is fine */ } };
 
   // ───────────────────────── Plumbing ─────────────────────────
@@ -344,7 +346,7 @@ export function createScreens(root, app) {
   function library() {
     const P = app.profile; let sel = PERK_KEYS.find(k => !P.perks.includes(k) && PERKS[k].cost <= P.pages) || PERK_KEYS.find(k => !P.perks.includes(k)) || PERK_KEYS[0];
     const purse = el('div.sc-purse'), page = el('div.sc-openbook'), spines = {};
-    const shelves = el('div.sc-shelves', SHELVES.map(sh => el('section.sc-shelf', el('div.sc-books', PERK_KEYS.filter(k => PERKS[k].shelf === sh.key).map((k, i) => (spines[k] = el('button.sc-spine', { style: `--cloth:${CLOTH[sh.key][i % 4]};--h:${[178, 194, 170, 200][i % 4]}px`, 'aria-label': PERKS[k].name, on: { click: () => { sel = k; sound('book'); draw(); if (page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); } } }, el('span.sc-spine-t', PERKS[k].name), el('span.sc-spine-c.num', PERKS[k].cost)))),
+    const shelves = el('div.sc-shelves', SHELVES.map(sh => el('section.sc-shelf', el('div.sc-books', PERK_KEYS.filter(k => PERKS[k].shelf === sh.key).map((k, i) => (spines[k] = el('button.sc-spine', { style: `--cloth:${CLOTH[sh.key][i % 4]};--h:${[178, 194, 170, 200][i % 4]}px`, 'aria-label': PERKS[k].name, on: { click: () => { sel = k; sound('book'); draw(); if (page.getBoundingClientRect().top < page.closest('.sc-body').getBoundingClientRect().top - 4) page.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); } } }, el('span.sc-spine-t', PERKS[k].name), el('span.sc-spine-c.num', PERKS[k].cost)))),
       el('i.sc-bookend')), el('h3', sh.name))));
     function draw(say) {
       const p = PERKS[sel], own = P.perks.includes(sel);
@@ -394,7 +396,7 @@ export function createScreens(root, app) {
   const PAGES = {
     evening: ['The evening', () => [
       el('ol.sc-steps', [['By day, build and deal.', 'Nothing moves until you say so. Spend cash on machines and guns, trade on the Exchange, and choose how loud a party to give.'], ['Call for the night.', 'The dead come up the road toward the house. Every one that arrives takes a piece of the Dream. When the Dream is gone, so are you.'],
-        ['Keep the guns fed.', 'Pneumatic tubes carry goods by themselves, but only between things that are linked. A gun without its ammunition still fires, at less than half strength.'], ['Mind Mr. Gatsby.', 'Click empty lawn with the right button (or tap it) and he walks there. Guns near him fire faster, and he can see the drowned.'], ['Read the paper.', 'At dawn the Gazette prints the accounts, tomorrow’s moon, and anything newly for sale.']].map(([a, b]) => el('li', el('b', a), ' ', b)))]],
+        ['Keep the guns fed.', 'Pneumatic tubes carry goods by themselves, but only between things that are linked. A gun without its ammunition still fires, at less than half strength.'], ['Mind Mr. Gatsby.', `${touch() ? 'Tap empty lawn' : 'Click empty lawn with the right button'} and he walks there. Guns near him fire faster, and he can see the drowned.`], ['Read the paper.', 'At dawn the Gazette prints the accounts, tomorrow’s moon, and anything newly for sale.']].map(([a, b]) => el('li', el('b', a), ' ', b)))]],
     trade: ['The trade', () => [
       el('div.sc-chain', chip('struct.moondish', 'Moon Dish', 'by a pool: +50%'), arrow(), chip('good.moonlight', 'Moonlight'), arrow(), chip('struct.still', 'Still'), arrow(), chip('good.shine', 'Moonshine'), arrow(), chip('struct.press', 'Press'), arrow(), chip('good.cocktail', 'Gin Rickey')),
       el('div.sc-chain', chip('struct.dredge', 'Dredge', 'on ash heaps'), arrow(), chip('good.ash', 'Ash'), arrow(), chip('struct.foundry', 'Foundry', 'and moonlight'), arrow(), chip('good.silver', 'Silver')),
@@ -404,7 +406,11 @@ export function createScreens(root, app) {
       el('ul.sc-list', ['Each stock follows a family of monster. Kill its shareholders and it falls. Let them in and it rises.', 'So the guest list is a stock tip. Sell short before a good night’s hunting; the price at dusk already allows for some of it.', 'Liberty Bonds pay a coupon every dawn. Buy them early.', 'Mr. Wolfsheim lends freely at twelve per cent. a night. Borrow half again beyond your limit and he sends the boys.'].map(t => el('li', t)))]],
     guests: ['The guest list', () => el('div.sc-guests', ENEMY_KEYS.map(k => { const d = ENEMIES[k], r = Object.entries(d.res || {}).sort((a, b) => b[1] - a[1]), weak = r.filter(x => x[1] > 1.1).slice(0, 2).map(x => DMG[x[0]]), hard = r.filter(x => x[1] < 0.8).map(x => DMG[x[0]]);
       return el('article' + (d.boss ? '.boss' : ''), ico('enemy.' + k, 40), el('div', el('b', d.name), el('p.prose', curl(d.blurb)), el('p', curl(d.tip)), el('small', weak.length ? `Dislikes ${weak.join(' and ')}. ` : '', hard.length ? `Indifferent to ${hard.join(' and ')}.` : ''))); }))],
-    hands: ['The controls', () => [el('dl.sc-keys', [['Left click', 'Build, select, or aim'], ['Right click', 'Put the tool away, or send Gatsby walking'], ['Wheel, drag', 'Zoom, and move about. Hold Shift and drag to turn'], ...Object.values(ABILITIES).map(a => [a.key, a.name]), ['Space', 'Pause'], ['+ and −', 'Faster, slower'], ['N', 'Call for the night'], ['Tab', 'The Exchange'], ['P', 'Tonight’s party'], ['U, X', 'Upgrade, sell what is selected'], ['Shift + click', 'Build another of the same'], ['Esc', 'Put it down, or come here']].map(([k, v]) => [el('dt', el('kbd', k)), el('dd', v)])),
+    hands: ['The controls', () => touch() ? [
+      el('dl.sc-touch', [['Tap the lawn', 'Mr. Gatsby walks there.'], ['Tap a building', 'See to it: improve it, tell it where to aim, or sell it.'], ['Choose, tap, tap', 'To build, choose from the tray. The first tap on the lawn aims, the second builds.'], ['Drag', 'Move about.'], ['Pinch', 'Look closer, or stand further off.'], ['Hold', 'Rest a finger on anything in the tray to read what it does.'], ['Tap the paper', 'The cream slip unfolds into tonight’s guest list.']].map(([k, v]) => [el('dt', k), el('dd', v)])),
+      el('p.prose', 'After dark he has four accomplishments. Tap one, then tap the lawn where it is wanted.'),
+      el('div.sc-arts', Object.entries(ABILITIES).map(([k, a]) => el('div', ico('abil.' + k, 34), el('span', el('b', a.name), el('small', curl(a.blurb))))))]
+      : [el('dl.sc-keys', [['Left click', 'Build, select, or aim'], ['Right click', 'Put the tool away, or send Gatsby walking'], ['Wheel, drag', 'Zoom, and move about. Hold Shift and drag to turn'], ...Object.values(ABILITIES).map(a => [a.key, a.name]), ['Space', 'Pause'], ['+ and −', 'Faster, slower'], ['N', 'Call for the night'], ['Tab', 'The Exchange'], ['P', 'Tonight’s party'], ['U, X', 'Upgrade, sell what is selected'], ['Shift + click', 'Build another of the same'], ['Esc', 'Put it down, or come here']].map(([k, v]) => [el('dt', el('kbd', k)), el('dd', v)])),
       el('p.prose', 'On a touch screen: tap to aim a building and tap again to place it, drag to move, pinch to zoom, tap the lawn to send Mr. Gatsby.')]],
   };
   function help() {

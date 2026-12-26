@@ -44,6 +44,21 @@ const KINDS = {
   bush(b) { for (const [x, z, r] of [[0, 0, 0.2], [0.2, 0.06, 0.14], [-0.18, 0.08, 0.15]]) b.ball('paint', r, dark, { x, z, y: r * 0.55, seg: 9, sy: 0.8, top: lit }); },
 };
 
+/** The same drawings with fewer facets and no trimmings: what a tree looks like to its own shadow. */
+class Lean extends Builder {
+  box(ch, w, h, d, c, o) { return ch === 'paint' ? super.box(ch, w, h, d, c, o) : this; }
+  cyl(ch, rt, rb, h, c, o = {}) { return ch === 'paint' && h > 0.06 ? super.cyl(ch, rt, rb, h, c, { ...o, seg: Math.min(6, o.seg || 6), open: true, top: undefined }) : this; }
+  ball(ch, r, c, o = {}) { return ch === 'paint' ? super.ball(ch, r * 1.03, c, { ...o, seg: 7, top: undefined }) : this; }
+  torus() { return this; }
+  pipe(ch, pts, r, c, o = {}) { return super.pipe(ch, pts, r, c, { ...o, rseg: 3, seg: 2, top: undefined }); }
+}
+let _phantom = null;
+/** Casts for its originals and never appears itself. */
+function shadowOf(k, places) {
+  const b = new Lean(); KINDS[k](b); const src = b.build().children[0], n = places.count, im = new THREE.InstancedMesh(src.geometry, (_phantom = _phantom || new THREE.MeshBasicMaterial()), n);
+  im.instanceMatrix = places.instanceMatrix; im.name = 'tree-shadow'; im.castShadow = true; im.frustumCulled = false; im.onBeforeRender = () => { im.count = 0; }; im.onBeforeShadow = () => { im.count = n; }; return im;
+}
+
 /** keep: circles the set dresser has claimed, [{x, z, r}] */
 export function createTrees(shared, map, T, shore, keep = []) {
   const R = seeded(map.w * 7 + map.key.length * 131), put = {}, group = new THREE.Group(); const add = (k, x, z, s, y = 0) => (put[k] = put[k] || []).push([x, y, z, R() * 6.28, s]);
@@ -75,7 +90,8 @@ export function createTrees(shared, map, T, shore, keep = []) {
       setInst(list, i, x, y, z, ry, s); if (k !== 'far') spots.push([x, z, s * (k === 'elm' ? 1.0 : k === 'pole' ? 0.3 : 0.62)]);
       c.set(T.treeTint[(R() * T.treeTint.length) | 0]).multiplyScalar(0.82 + R() * 0.36); for (const im of list) if (im.name === 'paint') im.setColorAt(i, c);
     });
-    for (const im of list) { im.computeBoundingSphere(); group.add(im); }
+    for (const im of list) { im.castShadow = false; im.computeBoundingSphere(); group.add(im); }
+    if (k !== 'far') group.add(shadowOf(k, list[0]));                                 // the far woods stand beyond the lamp
   }
   // one draw call of soft contact shade under everything planted
   if (spots.length) { const s = blobs(spots.length); spots.forEach(([x, z, r], i) => s.set(i, x, z, r)); s.mesh.instanceMatrix.needsUpdate = true; group.add(s.mesh); }

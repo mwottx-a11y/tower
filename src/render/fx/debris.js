@@ -31,6 +31,7 @@ const baseballGeometry = () => bake(new Builder().ball('paint', 0.07, 0xfffaf0, 
 const coinGeometry = () => bake(new Builder().cyl('metal', 0.075, 0.075, 0.018, C.gold, { rx: Math.PI / 2, seg: 14 }).cyl('metal', 0.05, 0.05, 0.026, 0xfff0b0, { rx: Math.PI / 2, seg: 10 }));
 const badgeGeometry = () => { const p = []; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.06 : 0.13; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return bake(new Builder().extrude('metal', p, 0.02, C.brass).cyl('metal', 0.045, 0.045, 0.034, C.silver, { rx: Math.PI / 2, seg: 10 })); };
 const clodGeometry = () => { const g = new THREE.IcosahedronGeometry(0.07, 0); const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const s = 0.75 + ((Math.floor(i / 3) * 37) % 11) / 22; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = s; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+const slabGeometry = () => bake(new Builder().box('paint', 0.085, 0.035, 0.34, 0xffffff, {}));            // a piano key, a coffin board, a molar: it depends who is dying
 const golfGeometry = () => bake(new Builder().ball('paint', 0.06, 0xffffff, { seg: 10 }));
 
 class Pool {
@@ -116,11 +117,12 @@ export class Debris {
     this.corks = new Pool(corkGeometry(), paint, 48, { grav: -9, bounce: 0.45, floor: 0.06, spin: 26 }, 64);
     this.golf = new Pool(golfGeometry(), paint, 8, { grav: -9, bounce: 0.6, floor: 0.06, spin: 10 }, 16);
     this.balls = new Pool(baseballGeometry(), paint, 32, { grav: -8, bounce: 0.6, floor: 0.07, spin: 18, shadow: true });
-    this.coins = new Pool(coinGeometry(), metal, 96, { grav: -10, bounce: 0.4, floor: 0.06, spin: 22 });
+    this.coins = new Pool(coinGeometry(), metal, 128, { grav: -10, bounce: 0.4, floor: 0.06, spin: 22 });
     this.badges = new Pool(badgeGeometry(), metal, 12, { grav: -8, bounce: 0.35, floor: 0.04, spin: 14, lie: true, shadow: true });
-    this.clods = new Pool(clodGeometry(), paint, 96, { grav: -8, bounce: 0.25, floor: 0.04, spin: 12 });
+    this.clods = new Pool(clodGeometry(), paint, 128, { grav: -8, bounce: 0.25, floor: 0.04, spin: 12 });
+    this.slabs = new Pool(slabGeometry(), paint, 72, { grav: -7.5, bounce: 0.35, floor: 0.03, spin: 15, shadow: true });
     this.shirts = new Pool(shirtGeometry(), cloth, 220, { grav: -5, floor: 0.07, spin: 9, fx: true, shadow: true }, 90);
-    this.all = [this.corks, this.golf, this.balls, this.coins, this.badges, this.clods, this.shirts];
+    this.all = [this.corks, this.golf, this.balls, this.coins, this.badges, this.clods, this.slabs, this.shirts];
     for (const p of this.all) scene.add(p.mesh);
   }
   begin() { for (const p of this.all) p.begin(); }

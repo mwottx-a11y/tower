@@ -18,7 +18,7 @@ export function createGround(shared, map, T, shore, lights, ppt) {
     if (roll > 0) { const r = map.theme === 'ashes' ? Math.pow(1 - Math.abs(vnoise(x * 0.07 + 3, z * 0.1) * 2 - 1), 1.6) * 5.5 : vnoise(x * 0.06, z * 0.06) * 3; y += r * roll; }
     pos.setY(i, y);
   }
-  geo.computeVertexNormals();
+  geo.computeVertexNormals(); if (shore.any && inland) drain(geo, shore);
   const col = h => new THREE.Color(h), u = {
     uDecal: { value: decal.color }, uMask: { value: decal.mask }, uDRect: { value: new THREE.Vector4(DECAL.x, DECAL.z, DECAL.w, DECAL.h) }, uNoise: { value: tex.noise }, uRipple: { value: tex.ripple },
     uShore: { value: shore.tex || tex.noise }, uRect: { value: new THREE.Vector4(...shore.rect) }, uTime: shared.uTime, uA: { value: col(T.ground[0]) }, uB: { value: col(T.ground[1]) }, uSand: { value: col(T.sand) },
@@ -96,7 +96,7 @@ export function createGround(shared, map, T, shore, lights, ppt) {
           #endif
           float em = gEmber * (.35 + .65 * smoothstep(.35, .7, texture2D(uNoise, W * .6 + uTime * vec2(.013, .009)).r)); totalEmissiveRadiance += vec3(2.6, .62, .12) * em * em; }`);
   };
-  const land = new THREE.Mesh(geo, mat); land.receiveShadow = true; land.name = 'land'; land.frustumCulled = false; group.add(land);
+  const land = new THREE.Mesh(geo, mat); land.receiveShadow = true; land.name = 'land'; land.frustumCulled = false; land.renderOrder = 50; group.add(land);      // the dearest shader on the stage goes last, under whatever already stands on it
   owned.push(geo, mat, decal.color, decal.mask);
 
   const heaps = ashHeaps(map); if (heaps) group.add(heaps.group);
@@ -117,6 +117,17 @@ export function createGround(shared, map, T, shore, lights, ppt) {
     },
     dispose() { for (const o of owned) o.dispose(); clearOut(group); },
   };
+}
+
+/** The sea is opaque a little way out from the shore: take away the bed nobody will ever see, and with it the cost of lighting it. */
+function drain(geo, shore) {
+  const ix = geo.index.array, p = geo.attributes.position, keep = [];
+  for (let c = 0; c < ix.length; c += 6) {                                           // two triangles to a cell: a, below, right, right, below, opposite
+    const x0 = p.getX(ix[c]), z0 = p.getZ(ix[c]), x1 = p.getX(ix[c + 5]), z1 = p.getZ(ix[c + 5]), n = Math.min(24, Math.max(1, Math.ceil(Math.max(x1 - x0, z1 - z0)))); let deep = true;
+    for (let j = 0; j <= n && deep; j++) for (let i = 0; i <= n; i++) if (shore.at(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * j / n) < 1.9) { deep = false; break; }
+    if (!deep) for (let k = 0; k < 6; k++) keep.push(ix[c + k]);
+  }
+  geo.setIndex(keep);
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);

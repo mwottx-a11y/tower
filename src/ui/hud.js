@@ -10,6 +10,7 @@ import { createExchange } from './hud/exchange.js';
 import { createParty, createLedger } from './hud/social.js';
 import { createTicker, createToasts } from './hud/ticker.js';
 import { createPlacing } from './hud/placing.js';
+import { createCursor } from './hud/cursor.js';
 import { createTutorial } from './tutorial.js';
 import { STRUCTS } from '../data/structures.js';
 import { STOCKS } from '../data/goods.js';
@@ -19,10 +20,10 @@ const TICK = 0.1;
 export function createHUD(root, app) {
   const tips = createTips(root);
   const top = createTopbar(app, tips), tray = createTray(app, tips), insp = createInspector(app, tips), guests = createGuests(app, tips);
-  const ticker = createTicker(app, tips), toasts = createToasts(), exch = createExchange(app, tips, (g, n) => top.traded(g, n)), party = createParty(app), ledger = createLedger(app), placing = createPlacing(app);
+  const ticker = createTicker(app, tips), toasts = createToasts(), exch = createExchange(app, tips, (g, n) => top.traded(g, n)), party = createParty(app), ledger = createLedger(app), placing = createPlacing(app, createCursor(app, () => !!(app.screens && app.screens.open)));
   const bottom = h('div.hud-bottom', tray.hero, tray.tray);
   top.el.append(ticker.el);
-  const tut = createTutorial(app, { anchors: { ...top.anchors, ...tray.anchors, ...guests.anchors, card: party.anchors.card, ex: exch.anchors } });
+  const tut = createTutorial(app, { anchors: { ...top.anchors, ...tray.anchors, ...guests.anchors, insp: insp.anchors, card: party.anchors.card, ex: exch.anchors } });
   root.append(top.el, top.menu, guests.boss, placing.el, insp.el, guests.el, bottom, exch.el, party.el, ledger.el, tut.el, tut.hand, toasts.el, tips.el);
   root.classList.add('hud-off');
 
@@ -85,7 +86,7 @@ export function createHUD(root, app) {
       case 'margin': toasts.toast(`Margin call: ${STOCKS[e.sym] ? STOCKS[e.sym].name : 'your shares'} closed out${Number.isFinite(e.cash) ? ', ' + money(e.cash) : ''}.`, 'bad', 'ui.exchange'); break;
       case 'herodown': toasts.toast('Gatsby is down, and has gone to lie on a sofa.', 'bad'); break;
       case 'rewind': toasts.toast('Of course you can, old sport.', 'good', 'abil.repeat'); top.reset(); break;
-      case 'dusk': if (app.ui.panel === 'party') app.setPanel(null); break;
+      case 'dusk': if (app.ui.panel === 'party') app.setPanel(null); if (app.ui.tool && app.ui.tool.build) app.setTool(null); break;   // empty hands for the evening
     }
   }
 

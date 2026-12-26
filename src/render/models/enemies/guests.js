@@ -12,7 +12,7 @@ const G = {};
   const rig = biped([['glass', 'foreR', -0.158, 0.29, 0.02], ['hat', 'head', 0, 0.84, 0]]);
   const suits = [[0x4a68c8, C.coral, C.gold], [0x9a4fa0, C.gold, 0xc9b4ff], [0x3a95a0, C.pink, C.coral]];
   G.crasher = {
-    rig, big: 1.17, variants: 3, size: 1, height: 1.02,
+    rig, big: 1.3, variants: 3, size: 1, height: 1.02,
     make(v) {
       const f = new Fig(rig), [coat, tie, paper] = suits[v], skin = 0x9fcba6;
       legs(f, 0x343c66, 0x1a1c2e);
@@ -50,7 +50,7 @@ const G = {};
 {
   const rig = biped([['spade', 'body', -0.12, 0.5, -0.02], ['crumbs', 'root', 0, 0.3, 0], ['crumbs2', 'root', 0, 0.3, 0]]);
   G.ashman = {
-    rig, big: 1.17, variants: 1, size: 1.1, height: 0.98,
+    rig, big: 1.3, variants: 1, size: 1.1, height: 0.98,
     make() {
       const f = new Fig(rig), a = 0xb9b2ab, b = 0x918a88, d = 0x6c6670;
       legs(f, b, d, { r: 0.06, shin: 0.062 });
@@ -91,7 +91,7 @@ const G = {};
   const rig = biped([['skirt', 'body', 0, 0.4, 0], ['fringe', 'skirt', 0, 0.3, 0], ['plume', 'head', 0.09, 0.8, 0.05], ['holder', 'foreR', -0.158, 0.29, 0.02]]);
   const frocks = [[0xff7f66, 0xffd36b, 0xffe9c0], [0xb79cff, 0xff9fc4, 0xf4ecff], [0xffc14f, 0xd3193c, 0xfff1c9]];
   G.flapper = {
-    rig, big: 1.17, variants: 3, size: 1, height: 1.0,
+    rig, big: 1.3, variants: 3, size: 1, height: 1.0,
     make(v) {
       const f = new Fig(rig), [frock, trim, pale] = frocks[v], skin = 0xf0e8ec, hair = [0x2c1b38, 0x74203c, 0x20264c][v];
       legs(f, skin, trim, { r: 0.034, shin: 0.026 });
@@ -135,7 +135,7 @@ const G = {};
   const P = { body: [0, Y + 0.3, 0], head: [0, Y + 0.575, 0], armL: [0.09, Y + 0.53, 0], armR: [-0.09, Y + 0.53, 0], foreL: [0.34, Y + 0.55, 0], foreR: [-0.34, Y + 0.55, 0] };
   for (const n in P) rig.pivot.set(P[n], rig.J[n] * 3);
   G.bat = {
-    rig, big: 1.12, variants: 2, size: 1.5, height: 0.92, fly: Y,
+    rig, big: 1.25, variants: 2, size: 1.5, height: 0.92, fly: Y,
     make(v) {
       const f = new Fig(rig), skin = 0xf3ecf4, gown = 0xfff4f2, sash = [0xff9fc4, 0xb79cff][v], web = [0xc78bff, 0xff8fb0][v], hair = [0x5a2a4c, 0xd9a24a][v];
       f.on('body').lathe('cloth', [[0, Y + 0.36], [0.075, Y + 0.36], [0.07, Y + 0.41], [0.1, Y + 0.51], [0.05, Y + 0.565], [0, Y + 0.6]], gown, { seg: 9, sz: 0.85 });
@@ -181,7 +181,7 @@ const G = {};
   const rig = biped([['belly', 'body', 0, 0.4, 0], ['cape', 'body', 0, 0.57, -0.06], ['cane', 'foreR', -0.27, 0.29, 0.04], ['hat', 'head', 0, 0.86, 0]]);
   for (const [n, x, y] of [['armL', 0.23, 0.52], ['foreL', 0.255, 0.41], ['armR', -0.23, 0.52], ['foreR', -0.255, 0.41], ['legL', 0.1, 0.2], ['legR', -0.1, 0.2], ['shinL', 0.1, 0.11], ['shinR', -0.1, 0.11], ['body', 0, 0.2], ['head', 0, 0.62]]) { rig.pivot[rig.J[n] * 3] = x; rig.pivot[rig.J[n] * 3 + 1] = y; }
   G.oldmoney = {
-    rig, big: 1.05, variants: 1, size: 1.4, height: 1.22,
+    rig, big: 1.17, variants: 1, size: 1.4, height: 1.22,
     make() {
       const f = new Fig(rig), skin = 0xc4c8ea, plum = 0x633a92, gold = C.gold;
       for (const s of [1, -1]) {
@@ -238,7 +238,7 @@ const G = {};
     ['body', 'horse', 0, 0.58, -0.04], ['head', 'body', 0, 0.86, -0.02], ['armR', 'body', -0.12, 0.8, -0.02], ['mallet', 'armR', -0.17, 0.66, 0.06], ['armL', 'body', 0.12, 0.8, -0.02],
   ]);
   G.polo = {
-    rig, big: 1.05, variants: 1, size: 1.7, height: 1.3, stride: 6,
+    rig, big: 1.17, variants: 1, size: 1.7, height: 1.3, stride: 6,
     make() {
       const f = new Fig(rig), bone = 0xe9d9b4, dim = 0xb9a9c4, mane = 0x8ad8ff;
       // pony: a barrel of dusk with the ribs painted by nature
@@ -291,7 +291,7 @@ const G = {};
   const rig = biped([['tail', 'body', 0, 0.32, -0.12], ['bat', 'foreR', -0.19, 0.27, 0.03], ['jaw', 'head', 0, 0.68, 0.1]]);
   for (const [n, x, y, z] of [['armL', 0.19, 0.54, 0.04], ['foreL', 0.205, 0.39, 0.05], ['armR', -0.19, 0.54, 0.04], ['foreR', -0.205, 0.39, 0.05], ['head', 0, 0.58, 0.08]]) rig.pivot.set([x, y, z], rig.J[n] * 3);
   G.wolf = {
-    rig, big: 1.15, variants: 1, size: 1.25, height: 1.08, stride: 7,
+    rig, big: 1.28, variants: 1, size: 1.25, height: 1.08, stride: 7,
     make() {
       const f = new Fig(rig), fur = 0x9c7b66, dark = 0x6d5148, kit = 0xfaf2e0, sock = 0x23233a;
       legs(f, kit, 0x1b1b2c, { r: 0.066, shin: 0.044, sock });
@@ -335,7 +335,7 @@ const G = {};
 {
   const rig = biped([['axe', 'foreR', -0.158, 0.29, 0.02], ['lock', 'foreL', 0.158, 0.27, 0.02], ['coat', 'body', 0, 0.36, 0]]);
   G.agent = {
-    rig, big: 1.17, variants: 1, size: 1.2, height: 1.02,
+    rig, big: 1.3, variants: 1, size: 1.2, height: 1.02,
     make() {
       const f = new Fig(rig), tan = 0xd9ab6a, dark = 0xa87d48, skin = 0xf2b894;
       legs(f, 0x4c4a5e, 0x3a2620);
@@ -379,7 +379,7 @@ const G = {};
 {
   const rig = biped([['ring', 'body', 0, 0.36, 0], ['weedL', 'foreL', 0.158, 0.29, 0], ['weedR', 'foreR', -0.158, 0.29, 0], ['drip', 'root', 0, 0.2, 0]]);
   G.drowned = {
-    rig, big: 1.17, variants: 1, size: 1.15, height: 1.0, ghostly: true,
+    rig, big: 1.3, variants: 1, size: 1.15, height: 1.0, ghostly: true,
     make() {
       const f = new Fig(rig), skin = 0x7fd6cc, suit = 0x2f7f92, weed = 0x3f9a5a;
       f.on('root').disc('lacquer', 0.24, 0x2c8aa0, { y: 0.012, seg: 11 }).disc('lacquer', 0.16, 0x7fe0e8, { x: 0.03, y: 0.02, z: 0.05, seg: 9 });
@@ -413,7 +413,7 @@ const G = {};
 {
   const rig = biped([['case', 'foreL', 0.158, 0.29, 0.02], ['tape1', 'case', 0.17, 0.2, -0.12], ['tape2', 'tape1', 0.17, 0.2, -0.32], ['tape3', 'tape2', 0.17, 0.2, -0.54]]);
   G.broker = {
-    rig, big: 1.17, variants: 1, size: 1.3, height: 1.0,
+    rig, big: 1.3, variants: 1, size: 1.3, height: 1.0,
     make() {
       const f = new Fig(rig), suit = 0x5b6fb0, stripe = 0xc6d4ff, skin = 0xc9bcc6;
       legs(f, suit, 0x231c30, { spat: C.ivory });
@@ -452,7 +452,7 @@ const G = {};
 {
   const rig = defineRig([['root', null, 0, 0, 0], ['body', 'root', 0, 0.16, 0], ['axF', 'root', 0, 0.135, 0.38], ['axR', 'root', 0, 0.135, -0.36], ['blooms', 'body', 0, 0.72, -0.2], ['driver', 'body', 0, 0.5, 0.14], ['lid', 'body', 0.1, 0.42, -0.2], ['lamps', 'body', 0, 0.3, 0.6]]);
   G.hearse = {
-    rig, big: 1.05, variants: 1, size: 1.7, height: 1.08, stride: 1 / 0.135, vehicle: true,
+    rig, big: 1.17, variants: 1, size: 1.7, height: 1.08, stride: 1 / 0.135, vehicle: true,
     make() {
       const f = new Fig(rig), body = 0x4d3b8c, trim = C.gold, dark = 0x261d47;
       f.on('body').box('lacquer', 0.44, 0.09, 1.1, dark, { y: 0.17, z: 0.0 });
@@ -498,7 +498,7 @@ const G = {};
 {
   const rig = biped([['dress', 'root', 0, 0.4, 0], ['hem', 'dress', 0, 0.16, 0], ['parasol', 'foreR', -0.158, 0.29, 0.03], ['canopy', 'parasol', -0.158, 1.03, 0.03], ['lorg', 'foreL', 0.158, 0.29, 0.02], ['plumes', 'head', 0, 0.86, -0.04]]);
   G.dowager = {
-    rig, big: 1.08, variants: 1, size: 1.6, height: 1.34,
+    rig, big: 1.2, variants: 1, size: 1.6, height: 1.34,
     make() {
       const f = new Fig(rig), silk = 0x9a5fb8, deep = 0x6a3f92, lace = 0xfff0f4, skin = 0xe0c9d8;
       // a dress with its own weather

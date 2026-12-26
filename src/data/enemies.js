@@ -93,28 +93,28 @@ export const ENEMIES = {
     tip: 'His piano puts nearby towers to sleep. Spread them out.',
   },
   fouldust: {
-    name: 'The Foul Dust', plural: 'The Foul Dust', family: 'ash', boss: true, hp: 2700, spd: 0.42, bounty: 220, dream: 12, weight: 16, r: 0.8, noDance: true,
+    name: 'The Foul Dust', plural: 'The Foul Dust', family: 'ash', boss: true, hp: 1800, spd: 0.42, bounty: 220, dream: 12, weight: 16, r: 0.8, noDance: true,
     res: { fire: 0.4, electric: 1.3 },
     split: { key: 'ashman', every: 0.2, n: 3 },   // sheds n ashmen each time it loses this fraction of hp
     blurb: "What floated in the wake of Gatsby's dreams, and has now caught up.",
     tip: 'Sheds ash-grey men as it is worn down. Bring something for the crowd.',
   },
   wolfsheim: {
-    name: 'Meyer Wolfsheim', plural: 'Meyer Wolfsheim', family: 'wolf', boss: true, hp: 4300, spd: 0.55, bounty: 300, dream: 15, weight: 20, r: 0.75, noDance: true,
+    name: 'Meyer Wolfsheim', plural: 'Meyer Wolfsheim', family: 'wolf', boss: true, hp: 3600, spd: 0.55, bounty: 300, dream: 15, weight: 20, r: 0.75, noDance: true,
     res: { silver: 1.7, moon: 0.6 }, regen: 0.004,
     howl: { every: 11, key: 'wolf', n: 3, haste: 0.4, t: 4 },
     blurb: 'The man who fixed the World Series, on the night the moon fixed him. Mind the cuff buttons: finest specimens of human molars.',
     tip: 'Howls for the pack and hastens it. Silver, silver, silver.',
   },
   biloxi: {
-    name: '“Blocks” Biloxi, Coffin-Maker', plural: 'Biloxi', family: 'ash', boss: true, hp: 6200, spd: 0.45, bounty: 360, dream: 15, weight: 20, r: 0.75, noDance: true, armor: 0.25,
+    name: '“Blocks” Biloxi, Coffin-Maker', plural: 'Biloxi', family: 'ash', boss: true, hp: 4000, spd: 0.45, bounty: 360, dream: 15, weight: 20, r: 0.75, noDance: true, armor: 0.25,
     res: { fire: 1.35 },
     boxes: { every: 8, keys: ['crasher', 'flapper', 'ashman', 'polo'], n: 3 },
     blurb: 'He made boxes. That’s a fact. He fainted at a wedding in 1917 and nobody thought to check.',
     tip: 'Sets down coffins as he walks, and they are occupied. Fire suits pine.',
   },
   tom: {
-    name: 'Count Buchanan of East Egg', plural: 'Tom Buchanan', family: 'oldmoney', boss: true, hp: 9800, spd: 0.5, bounty: 500, dream: 20, weight: 30, r: 0.85, noDance: true, armor: 0.3, interest: 0.0022,
+    name: 'Count Buchanan of East Egg', plural: 'Tom Buchanan', family: 'oldmoney', boss: true, hp: 7200, spd: 0.5, bounty: 500, dream: 19, weight: 30, r: 0.85, noDance: true, armor: 0.3, interest: 0.0022,
     res: { moon: 1.35, silver: 1.25, physical: 0.8 },
     phases: [0.66, 0.33],   // at each: brief invulnerability, bats, faster
     bats: 6, charge: { every: 9, t: 2, mul: 2.2 },

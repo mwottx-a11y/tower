@@ -111,6 +111,9 @@ export function createTips(root) {
     if (cur.side === 'left' && a.left - b.width - g > 8) { x = a.left - b.width - g; y = clamp(a.top, 8, H - b.height - 8); }
     else if (a.top < H * 0.45 || y < 8) y = a.bottom + g;
     if (y + b.height > H - 8) y = Math.max(8, H - b.height - 8);
+    // Never talk over Nick: he is usually explaining the very thing being pointed at.
+    const n = root.querySelector('.hud-nick:not([hidden])'), k = n && !n.contains(cur.node) && n.getBoundingClientRect();
+    if (k && k.width && x < k.right && x + b.width > k.left && y < k.bottom && y + b.height > k.top) { if (k.right + 8 + b.width < W - 8) x = k.right + 8; else if (k.top - 8 - b.height > 70) y = k.top - 8 - b.height; }
     el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
   }
   function open(node, make, side) { cur = { node, make, side }; el.hidden = false; if (fill()) { place(); warm = performance.now(); } }

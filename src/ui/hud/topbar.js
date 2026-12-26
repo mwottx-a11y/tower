@@ -125,7 +125,7 @@ export function createTopbar(app, tips) {
       speeds.forEach((b, i) => { const on = app.ui.speed === i; attr(b, 'aria-pressed', String(on)); });
       setIcon(stepIcon, ['ui.play', 'ui.play', 'ui.fast', 'ui.faster'][app.ui.speed] || 'ui.play');
       attr(step, 'aria-label', `Speed ${app.ui.speed || 'paused'}. Change speed`);
-      cls(clock, 'paused', app.ui.speed === 0);
+      cls(clock, 'paused', app.ui.speed === 0 && s.phase === 'night');
     },
     /** Every frame: the till rolls. */
     frame(dt, s) {

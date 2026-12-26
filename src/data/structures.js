@@ -21,20 +21,20 @@ export const STRUCTS = {
       { cost: { cash: 90 }, atk: 'bolt', type: 'physical', dmg: 16, rate: 1.9, range: 3.4, speed: 14 },
     ],
     branch: {
-      a: { name: 'The Jeroboam', blurb: 'One enormous bottle. Corks burst on arrival.', cost: { cash: 230, silver: 4 }, atk: 'bolt', type: 'physical', dmg: 48, rate: 1.35, range: 3.7, speed: 13, splash: 1.1 },
-      b: { name: 'Methuselah Fusillade', blurb: 'Three bottles, three targets, no manners.', cost: { cash: 230, silver: 4 }, atk: 'bolt', type: 'physical', dmg: 19, rate: 2.4, range: 3.8, speed: 16, targets: 3 },
+      a: { name: 'The Jeroboam', blurb: 'One enormous bottle. Corks burst on arrival.', cost: { cash: 230, silver: 4 }, atk: 'bolt', type: 'physical', dmg: 52, rate: 1.35, range: 3.7, speed: 13, splash: 1.1 },
+      b: { name: 'Methuselah Fusillade', blurb: 'Three bottles, three targets, no manners.', cost: { cash: 230, silver: 4 }, atk: 'bolt', type: 'physical', dmg: 21, rate: 2.4, range: 3.8, speed: 16, targets: 3 },
     },
   },
   typewriter: {
     kind: 'tower', size: 1, name: 'Chicago Typewriter', tag: 'Silver bullets', family: 'silver',
     blurb: 'A gentleman in a good hat who corresponds exclusively in silver.',
     lv: [
-      { cost: { cash: 170 }, atk: 'bolt', type: 'silver', dmg: 7, rate: 5, range: 3.3, speed: 20, ammo: { good: 'silver', per: 26 }, dry: 0.4 },
-      { cost: { cash: 170 }, atk: 'bolt', type: 'silver', dmg: 12, rate: 5.5, range: 3.6, speed: 20, ammo: { good: 'silver', per: 26 }, dry: 0.4 },
+      { cost: { cash: 170 }, atk: 'bolt', type: 'silver', dmg: 7, rate: 5, range: 3.3, speed: 20, ammo: { good: 'silver', per: 60 }, dry: 0.4 },
+      { cost: { cash: 170 }, atk: 'bolt', type: 'silver', dmg: 12, rate: 5.5, range: 3.6, speed: 20, ammo: { good: 'silver', per: 60 }, dry: 0.4 },
     ],
     branch: {
-      a: { name: 'The Ghostwriter', blurb: 'Every fifth letter is addressed to the heart.', cost: { cash: 340, silver: 10 }, atk: 'bolt', type: 'silver', dmg: 19, rate: 6, range: 4, speed: 22, pierce: 1, crit: 0.2, critX: 3, ammo: { good: 'silver', per: 26 }, dry: 0.4 },
-      b: { name: 'Syndicated Column', blurb: 'Published in three places at once.', cost: { cash: 340, silver: 10 }, atk: 'bolt', type: 'silver', dmg: 16, rate: 5.5, range: 4, speed: 22, targets: 3, ammo: { good: 'silver', per: 40 }, dry: 0.4 },
+      a: { name: 'The Ghostwriter', blurb: 'Every fifth letter is addressed to the heart.', cost: { cash: 340, silver: 10 }, atk: 'bolt', type: 'silver', dmg: 19, rate: 6, range: 4, speed: 22, pierce: 1, crit: 0.2, critX: 3, ammo: { good: 'silver', per: 60 }, dry: 0.4 },
+      b: { name: 'Syndicated Column', blurb: 'Published in three places at once.', cost: { cash: 340, silver: 10 }, atk: 'bolt', type: 'silver', dmg: 16, rate: 5.5, range: 4, speed: 22, targets: 3, ammo: { good: 'silver', per: 70 }, dry: 0.4 },
     },
   },
   orchestra: {
@@ -53,12 +53,12 @@ export const STRUCTS = {
     kind: 'tower', size: 1, name: "Jordan's Tee", tag: 'Very long range',
     blurb: 'Miss Baker is a professional. Miss Baker is incurably dishonest. Miss Baker does not miss.',
     lv: [
-      { cost: { cash: 230 }, atk: 'bolt', type: 'physical', dmg: 78, rate: 0.4, range: 7.5, min: 1.2, speed: 26, pierce: 0.6 },
-      { cost: { cash: 220 }, atk: 'bolt', type: 'physical', dmg: 138, rate: 0.45, range: 8.5, min: 1.2, speed: 28, pierce: 0.7 },
+      { cost: { cash: 230 }, atk: 'bolt', type: 'physical', dmg: 88, rate: 0.4, range: 7.5, min: 1.2, speed: 26, pierce: 0.6 },
+      { cost: { cash: 220 }, atk: 'bolt', type: 'physical', dmg: 160, rate: 0.45, range: 8.5, min: 1.2, speed: 28, pierce: 0.7 },
     ],
     branch: {
-      a: { name: 'The Mulligan', blurb: 'She moved the ball. Half her shots are taken twice.', cost: { cash: 420, silver: 8 }, atk: 'bolt', type: 'physical', dmg: 215, rate: 0.5, range: 9.5, speed: 30, pierce: 0.8, again: 0.5 },
-      b: { name: 'Hole in One', blurb: 'One in ten kills outright, unless it is somebody important.', cost: { cash: 420, silver: 8 }, atk: 'bolt', type: 'physical', dmg: 240, rate: 0.42, range: 10, speed: 32, pierce: 1, crit: 0.1, critX: 8, execute: true },
+      a: { name: 'The Mulligan', blurb: 'She moved the ball. Half her shots are taken twice.', cost: { cash: 420, silver: 8 }, atk: 'bolt', type: 'physical', dmg: 260, rate: 0.5, range: 9.5, speed: 30, pierce: 0.8, again: 0.5 },
+      b: { name: 'Hole in One', blurb: 'One in ten kills outright, unless it is somebody important.', cost: { cash: 420, silver: 8 }, atk: 'bolt', type: 'physical', dmg: 330, rate: 0.45, range: 10, speed: 32, pierce: 1, crit: 0.1, critX: 8, execute: true },
     },
   },
   moonbeam: {
@@ -81,8 +81,8 @@ export const STRUCTS = {
       { cost: { cash: 150 }, atk: 'lob', type: 'physical', dmg: 14, rate: 0.42, range: 4.4, splash: 1.3, speed: 7, slow: 0.55, slowT: 2.6, weep: 0.26, weepT: 3.5 },
     ],
     branch: {
-      a: { name: 'Monograms of Indian Blue', blurb: 'Inconsolable. Victims take half again as much damage.', cost: { cash: 300, silver: 5 }, atk: 'lob', type: 'physical', dmg: 20, rate: 0.46, range: 4.8, splash: 1.6, speed: 8, slow: 0.55, slowT: 3, weep: 0.5, weepT: 5 },
-      b: { name: 'The Stiff Collar', blurb: 'Starched to the point of immobility. Roots them where they stand.', cost: { cash: 300, silver: 5 }, atk: 'lob', type: 'physical', dmg: 34, rate: 0.46, range: 4.8, splash: 1.4, speed: 8, slow: 0.6, slowT: 3, stun: 1.1, weep: 0.28, weepT: 3.5 },
+      a: { name: 'Monograms of Indian Blue', blurb: 'Inconsolable. Victims take half again as much damage.', cost: { cash: 300, silver: 5 }, atk: 'lob', type: 'physical', dmg: 22, rate: 0.52, range: 4.8, splash: 1.9, speed: 8, slow: 0.55, slowT: 3, weep: 0.5, weepT: 5 },
+      b: { name: 'The Stiff Collar', blurb: 'Starched to the point of immobility. Roots them where they stand.', cost: { cash: 300, silver: 5 }, atk: 'lob', type: 'physical', dmg: 30, rate: 0.46, range: 4.8, splash: 1.4, speed: 8, slow: 0.6, slowT: 3, stun: 0.9, weep: 0.28, weepT: 3.5 },
     },
   },
   fireworks: {
@@ -94,7 +94,7 @@ export const STRUCTS = {
     ],
     branch: {
       a: { name: 'Grand Finale', blurb: 'Every fifth volley is the last one, and there are eight of it.', cost: { cash: 400, silver: 7 }, atk: 'lob', type: 'fire', dmg: 74, rate: 0.62, range: 6.5, min: 1.5, splash: 1.6, speed: 10, flyX: 1.5, finale: 8, ammo: { good: 'ash', per: 2 }, dry: 0.4 },
-      b: { name: 'Catherine Wheel', blurb: 'Leaves the lawn burning. The gardeners are philosophical.', cost: { cash: 400, silver: 7 }, atk: 'lob', type: 'fire', dmg: 70, rate: 0.55, range: 6.5, min: 1.5, splash: 1.6, speed: 10, flyX: 1.5, burn: { dps: 32, t: 4 }, zone: 4, ammo: { good: 'ash', per: 2 }, dry: 0.4 },
+      b: { name: 'Catherine Wheel', blurb: 'Leaves the lawn burning. The gardeners are philosophical.', cost: { cash: 400, silver: 7 }, atk: 'lob', type: 'fire', dmg: 70, rate: 0.55, range: 6.5, min: 1.5, splash: 1.6, speed: 10, flyX: 1.5, burn: { dps: 44, t: 4 }, zone: 4, ammo: { good: 'ash', per: 2 }, dry: 0.4 },
     },
   },
   chandelier: {
@@ -117,7 +117,7 @@ export const STRUCTS = {
       { cost: { cash: 170 }, atk: 'gaze', type: 'moon', dmg: 16, rate: 1, range: 6, targets: 3, mark: 0.28 },
     ],
     branch: {
-      a: { name: 'God Sees Everything', blurb: 'And periodically does something about it.', cost: { cash: 380, silver: 8 }, atk: 'gaze', type: 'moon', dmg: 24, rate: 1, range: 6.5, targets: 3, mark: 0.32, smite: { dmg: 420, every: 6 } },
+      a: { name: 'God Sees Everything', blurb: 'And periodically does something about it.', cost: { cash: 380, silver: 8 }, atk: 'gaze', type: 'moon', dmg: 24, rate: 1, range: 6.5, targets: 3, mark: 0.32, smite: { dmg: 360, every: 6 } },
       b: { name: 'The Persistent Stare', blurb: 'Everyone in view is marked. Nobody is comfortable.', cost: { cash: 380, silver: 8 }, atk: 'gaze', type: 'moon', dmg: 10, rate: 1, range: 8, targets: 99, mark: 0.3 },
     },
   },
@@ -125,12 +125,12 @@ export const STRUCTS = {
     kind: 'tower', size: 2, name: 'The Yellow Car', tag: 'Runs down the whole road',
     blurb: 'Rich cream colour, bright with nickel, and terraced with a labyrinth of wind-shields. Build it near the road and look away.',
     lv: [
-      { cost: { cash: 300 }, atk: 'car', type: 'physical', dmg: 120, rate: 0.075, range: 3, reach: 22, speed: 7, pierce: 0.5, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
-      { cost: { cash: 280 }, atk: 'car', type: 'physical', dmg: 210, rate: 0.085, range: 3, reach: 28, speed: 7.5, pierce: 0.6, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
+      { cost: { cash: 300 }, atk: 'car', type: 'physical', dmg: 120, rate: 0.07, range: 3, reach: 22, speed: 7, pierce: 0.5, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
+      { cost: { cash: 280 }, atk: 'car', type: 'physical', dmg: 170, rate: 0.078, range: 3, reach: 26, speed: 7.5, pierce: 0.6, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
     ],
     branch: {
-      a: { name: 'The Death Car', blurb: 'As the newspapers called it. It does not stop.', cost: { cash: 480, silver: 8 }, atk: 'car', type: 'physical', dmg: 480, rate: 0.09, range: 3, reach: 99, speed: 8, pierce: 1, knock: 1.6, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
-      b: { name: 'The Circus Wagon', blurb: 'Two cars, and four dollars shaken loose from everyone they meet.', cost: { cash: 480, silver: 8 }, atk: 'car', type: 'physical', dmg: 220, rate: 0.09, range: 3, reach: 40, speed: 8, pierce: 0.6, cars: 2, coins: 4, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
+      a: { name: 'The Death Car', blurb: 'As the newspapers called it. It does not stop.', cost: { cash: 480, silver: 8 }, atk: 'car', type: 'physical', dmg: 220, rate: 0.075, range: 3, reach: 42, speed: 8, pierce: 1, knock: 1.6, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
+      b: { name: 'The Circus Wagon', blurb: 'Two cars, and four dollars shaken loose from everyone they meet.', cost: { cash: 480, silver: 8 }, atk: 'car', type: 'physical', dmg: 140, rate: 0.08, range: 3, reach: 32, speed: 8, pierce: 0.6, cars: 2, coins: 4, ammo: { good: 'shine', per: 0.34 }, dry: 0.4 },
     },
   },
 
@@ -185,9 +185,9 @@ export const STRUCTS = {
     kind: 'industry', size: 2, link: 3.4, name: 'Speakeasy', tag: 'Sells drinks above market; draws heat',
     blurb: 'A drug-store, for legal purposes. Sells moonshine and gin rickeys at a premium. The law has a nose.',
     lv: [
-      { cost: { cash: 160 }, sell: { time: 1.7, premium: 1.3 }, heat: 0.28 },
-      { cost: { cash: 170 }, sell: { time: 1.15, premium: 1.42 }, heat: 0.26 },
-      { cost: { cash: 300, silver: 4 }, sell: { time: 0.75, premium: 1.55 }, heat: 0.22 },
+      { cost: { cash: 160 }, sell: { time: 1.7, premium: 1.4 }, heat: 0.28 },
+      { cost: { cash: 170 }, sell: { time: 1.15, premium: 1.55 }, heat: 0.26 },
+      { cost: { cash: 300, silver: 4 }, sell: { time: 0.75, premium: 1.7 }, heat: 0.22 },
     ],
   },
   cellar: {

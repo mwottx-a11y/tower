@@ -124,15 +124,23 @@ export function createAudio(app) {
   const FALL = { crasher: 'puff', flapper: 'puff', ashman: 'ashpuff', drowned: 'ashpuff', wolf: 'yelp', bat: 'squeak', oldmoney: 'money', dowager: 'money', broker: 'money', agent: 'hatpop', polo: 'crash', hearse: 'crash' };
   const MADE = { moonlight: 'tink', ash: 'shovel', shine: 'drip', cocktail: 'clink', silver: 'anvil' };
   const P = (n, o) => ph.noise.play(n, o);
+  // The Grand Finale is eight shells in a second or so. The sixth to land in that time brings the crown down on top of it, once.
+  let salvo = [], crowned = -9; const lastOfAll = () => { const t = ph.ctx.currentTime; salvo = salvo.filter(u => t - u < 1.1); salvo.push(t); if (salvo.length < 6 || t - crowned < 2) return false; crowned = t; return true; };
   const ON = {
     shot(e) { const n = (SHOT[e.kind] || SHOT.champagne)(e); if (P(n, spot(e.x, e.y)) && n === 'key' && ++taps % 28 === 0) P('carriage', { ...spot(e.x, e.y), when: ph.ctx.currentTime + 0.12 }); },
-    boom(e) { const o = spot(e.x, e.y); if (e.kind === 'fireworks') P(Math.random() < 0.5 ? 'firework' : 'firework2', { ...o, gain: o.gain * (e.r > 1.55 ? 1.15 : 1) }); else if (e.kind === 'haberdasher') P('flump', o); else P('jeroboam', { ...o, gain: o.gain * 0.7, rate: 0.8 }); },
+    boom(e) { const o = spot(e.x, e.y); if (e.kind === 'fireworks' && e.branch === 'a' && lastOfAll()) P('firework', { ...o, when: ph.ctx.currentTime + 0.18, gain: o.gain * 1.5, rate: 0.62 }); if (e.kind === 'fireworks') P(Math.random() < 0.5 ? 'firework' : 'firework2', { ...o, gain: o.gain * (e.r > 1.55 ? 1.15 : 1) }); else if (e.kind === 'haberdasher') P('flump', o); else P('jeroboam', { ...o, gain: o.gain * 0.7, rate: 0.8 }); },
     chain(e) { const p = e.pts && e.pts[0]; P('zap', p ? spot(p[0], p[1]) : {}); },
     aura(e) { if (ph.ctx.currentTime - (ON.t || -9) < 0.5) return; ON.t = ph.ctx.currentTime; ph.stab(spot(e.x, e.y).pan, true); },
     smite(e) { P('smite', spot(e.x, e.y)); }, car(e) { P('engine', e.x === undefined ? {} : spot(e.x, e.y)); }, execute(e) { P('cup', spot(e.x, e.y)); }, again(e) { P('golf', { ...byId(e.id), gain: 0.6, rate: 1.12 }); },
     hit(e) { if (e.crit) P('tink', { ...spot(e.x, e.y), gain: 3.4, rate: 1.2 }); },
     spawn(e) { if (e.key === 'hearse') P('horn', spot(e.x, e.y)); else if (e.key === 'bat') P('squeak', { ...spot(e.x, e.y), gain: 0.5 }); else if (e.key === 'polo') P('yelp', { ...spot(e.x, e.y), gain: 0.5, rate: 0.6 }); },
-    death(e) { if (e.boss) { P('downfall', spot(e.x, e.y)); ph.dip(0.3, 1.2, 1.2); quiet = 0; } else P(FALL[e.key] || 'puff', spot(e.x, e.y)); },
+    death(e) {
+      // A principal goes out in time with fx/bosses.js: half a second of indrawn breath, the fall, then the money and the neighbours' fireworks.
+      if (e.boss) {
+        const o = spot(e.x, e.y), at = t => ({ ...o, when: ph.ctx.currentTime + t }); P('glare', { ...o, gain: 2.2, rate: 0.6 }); P('downfall', at(0.5)); P('firework2', { ...at(0.95), rate: 0.85 }); P('firework', at(1.4)); P('firework2', at(1.8)); P('coins', at(1.15)); P('coins', { ...at(1.6), rate: 1.12 });
+        if (e.key === 'tom') P('beacon', at(1.2)); ph.dip(0.25, 1.9, 1.4); quiet = 0;
+      } else P(FALL[e.key] || 'puff', spot(e.x, e.y));
+    },
     leak() { P('smash'); ph.dip(0.62, 0.35, 0.5); }, bats(e) { P('flutter', spot(e.x, e.y)); }, howl(e) { P('howl', spot(e.x, e.y)); ph.dip(0.5, 1.3); }, song(e) { P('lullaby', spot(e.x, e.y)); }, boxes(e) { P('knocks', spot(e.x, e.y)); }, shed(e) { P('dustfall', spot(e.x, e.y)); },
     padlock(e) { P('padlock', byId(e.id)); }, reveal() { P('glare', { gain: 1.2, rate: 1.5 }); }, herodown() { P('ouch'); }, heroup() { ph.chime(72, 4, { v: 0.4 }); },
     ability(e) { const o = spot(e.x, e.y); if (e.key === 'smile') { ph.chime(64, 8, { step: 0.045, v: 0.55, d: 0.9 }); } else if (e.key === 'shirts') P('silk', o); else if (e.key === 'light') { P('beacon', o); ph.dip(0.55, 3.2, 0.8); } },

@@ -40,18 +40,18 @@ export const CHAPTERS = {
     paths: [[[26, 13], [21, 13], [21, 3], [15, 3], [15, 14], [9, 14], [9, 8], [5, 8]]],
     gives: { 1: ['champagne', 'moondish', 'still', 'junction'], 2: ['speakeasy', 'moonbeam'], 3: ['orchestra', 'cellar'], 4: ['haberdasher', 'press'], 5: ['jordan'] },
     nights: [
-      'crasher 9 1.8 @0; crasher 5 1.2 @24',
-      'crasher 10 1.3 @0; flapper 5 1.2 @16; crasher 6 1 @28',
+      'crasher 8 2.2 @0; crasher 6 1.2 @27',
+      'crasher 10 1.3 @0; flapper 5 1.2 @16; crasher 6 1 @28; flapper 5 1 @42',
       'crasher 12 1 @0; oldmoney 1 1 @14; flapper 8 0.9 @22; crasher 8 0.8 @36',
       'flapper 10 0.8 @0; oldmoney 2 6 @12; crasher 16 0.8 @18; oldmoney 1 1 @40',
       'crasher 16 0.7 @0; bat 5 1.4 @12; oldmoney 3 5 @20; flapper 12 0.6 @36',
-      'crasher 14 0.7 @0; flapper 10 0.7 @12; klipspringer 1 1 @24; bat 5 1.2 @30; oldmoney 2 6 @36; crasher 14 0.7 @46',
+      'crasher 14 0.7 @0; flapper 10 0.7 @12; klipspringer 1 1 @24; bat 5 1.2 @30; oldmoney 3 5 @36; crasher 20 0.55 @46; flapper 8 0.6 @58',
     ],
   },
 
   ashes: {
     n: 2, title: 'The Valley of Ashes', sub: 'Where ashes grow like wheat, and get up', theme: 'ashes', boss: 'fouldust',
-    cash: 620, moon0: 2, pay: 0.6, hp0: 1.1, grow: 0.25,
+    cash: 680, moon0: 2, pay: 0.6, hp0: 1.35, grow: 0.8,
     hq: { x: 23, y: 7, w: 4, h: 4, model: 'garage', name: "Wilson's garage" },
     map: [
       'TT..aa......b.......aa....TT',
@@ -79,19 +79,19 @@ export const CHAPTERS = {
     ],
     gives: { 1: ['dredge', 'foundry', 'typewriter'], 2: ['fireworks'], 4: ['eyes'] },
     nights: [
-      'crasher 10 1.2 @0 p0; ashman 6 2 @10 p1; crasher 8 1 @26 p1',
-      'ashman 10 1.5 @0 p0; crasher 12 0.8 @12 p1; flapper 8 0.8 @28 p0; ashman 6 1.4 @34 p1',
+      'crasher 10 1.2 @0 p0; ashman 6 2 @10 p1; crasher 8 1 @27 p1; crasher 6 0.9 @42 p0',
+      'ashman 10 1.5 @0 p0; crasher 12 0.8 @12 p1; flapper 8 0.8 @28 p0; ashman 6 1.4 @34 p1; flapper 8 0.8 @50 p1',
       'crasher 16 0.7 @0 p1; oldmoney 2 4 @10 p0; bat 6 1.2 @18; ashman 12 1.1 @26 p0; flapper 8 0.7 @40 p1',
-      'drowned 5 2 @0 p0; ashman 12 1 @8 p1; crasher 16 0.6 @22 p0; oldmoney 3 5 @30 p1; drowned 5 1.5 @44 p1',
-      'hearse 1 1 @0 p0; crasher 18 0.6 @6 p1; drowned 6 1.4 @20 p0; ashman 14 0.9 @28 p1; hearse 1 1 @40 p1; bat 8 0.9 @46',
-      'polo 5 1.6 @0 p0; ashman 16 0.8 @8 p1; oldmoney 4 4 @18 p0; drowned 8 1.1 @30 p1; polo 6 1.2 @42 p1; hearse 2 6 @46 p0',
-      'ashman 14 0.8 @0 p0; crasher 16 0.6 @4 p1; fouldust 1 1 @20 p0; drowned 8 1.2 @26 p1; hearse 2 8 @34 p1; oldmoney 3 5 @42 p0; bat 10 0.8 @54',
+      'drowned 6 1.8 @0 p0; ashman 14 0.9 @8 p1; crasher 20 0.5 @22 p0; oldmoney 4 4 @30 p1; drowned 7 1.2 @44 p1',
+      'hearse 1 1 @0 p0; crasher 24 0.5 @6 p1; drowned 8 1.1 @20 p0; ashman 20 0.7 @28 p1; hearse 2 5 @40 p1; bat 10 0.8 @48; crasher 12 0.6 @58 p0',
+      'polo 7 1.3 @0 p0; ashman 22 0.7 @8 p1; oldmoney 5 3.5 @18 p0; drowned 11 0.9 @30 p1; polo 8 1 @42 p1; hearse 3 5 @46 p0; flapper 16 0.5 @58 p1',
+      'ashman 20 0.7 @0 p0; crasher 24 0.5 @4 p1; fouldust 1 1 @20 p0; drowned 12 0.9 @26 p1; hearse 3 6 @34 p1; oldmoney 5 3.5 @42 p0; bat 14 0.7 @54; polo 8 0.9 @64 p1',
     ],
   },
 
   speakeasy: {
     n: 3, title: 'Below Forty-Second Street', sub: 'Lunch with a denizen of Broadway', theme: 'city', boss: 'wolfsheim',
-    cash: 950, moon0: 6, pay: 0.45, hp0: 1.05, grow: 0.19,
+    cash: 1050, moon0: 6, pay: 0.45, hp0: 1.15, grow: 0.4,
     hq: { x: 12, y: 7, w: 4, h: 3, model: 'speakeasy', name: 'The Forty-Second Street cellar' },
     map: [
       'bbb....bbbb......bbbb....bbb',
@@ -119,19 +119,19 @@ export const CHAPTERS = {
     ],
     gives: { 1: ['chandelier'], 3: ['garage'] },
     nights: [
-      'crasher 14 0.8 @0 p0; crasher 14 0.8 @4 p1; wolf 3 2.5 @22 p0; wolf 3 2.5 @30 p1',
-      'agent 5 2 @0 p1; flapper 14 0.6 @6 p0; wolf 6 1.6 @18 p1; oldmoney 3 4 @28 p0; crasher 18 0.5 @34 p1',
-      'broker 3 3 @0 p0; wolf 8 1.2 @8 p1; hearse 2 6 @16 p0; bat 10 0.8 @26; ashman 16 0.7 @32 p1; agent 4 2 @36 p0',
-      'polo 8 1 @0 p1; dowager 2 5 @8 p0; crasher 22 0.45 @10 p0; drowned 10 1 @22 p1; wolf 8 1.1 @34 p0; broker 4 2 @40 p1',
-      'wolf 12 0.9 @0 p0; hearse 3 5 @8 p1; dowager 2 6 @20 p1; oldmoney 6 3 @22 p1; bat 14 0.6 @34; agent 6 1.5 @40 p0; flapper 16 0.4 @48 p0',
-      'broker 5 2 @0 p1; polo 10 0.9 @8 p0; dowager 3 6 @14 p0; wolf 14 0.8 @22 p1; drowned 12 0.9 @34 p0; hearse 3 5 @40 p1; oldmoney 5 3 @48 p0',
-      'wolf 10 1 @0 p0; crasher 24 0.4 @4 p1; wolfsheim 1 1 @18 p1; broker 4 2 @26 p0; wolf 12 0.9 @34 p0; dowager 2 5 @40 p1; hearse 3 6 @44 p0; bat 14 0.6 @56',
+      'crasher 14 0.8 @0 p0; crasher 14 0.8 @6 p1; wolf 3 2.5 @24 p0; wolf 3 2.5 @34 p1; flapper 10 0.7 @46 p0',
+      'agent 5 2 @0 p1; flapper 14 0.6 @8 p0; wolf 6 1.6 @20 p1; oldmoney 3 4 @30 p0; crasher 18 0.5 @40 p1; bat 6 1 @54',
+      'broker 3 3 @0 p0; wolf 8 1.2 @9 p1; hearse 2 6 @20 p0; bat 10 0.8 @32; ashman 16 0.7 @40 p1; agent 4 2 @48 p0; crasher 16 0.5 @58 p0',
+      'polo 8 1 @0 p1; dowager 2 5 @10 p0; crasher 22 0.45 @12 p0; drowned 10 1 @28 p1; wolf 8 1.1 @42 p0; broker 4 2 @52 p1; polo 6 0.8 @62 p0',
+      'wolf 12 0.9 @0 p0; hearse 3 5 @12 p1; dowager 2 6 @26 p1; oldmoney 6 3 @28 p1; bat 14 0.6 @44; agent 6 1.5 @50 p0; flapper 18 0.4 @62 p0',
+      'broker 5 2 @0 p1; polo 10 0.9 @10 p0; dowager 3 6 @18 p0; wolf 14 0.8 @28 p1; drowned 12 0.9 @42 p0; hearse 3 5 @52 p1; oldmoney 5 3 @58 p0; flapper 16 0.45 @70 p1',
+      'wolf 10 1 @0 p0; crasher 24 0.4 @5 p1; wolfsheim 1 1 @20 p1; broker 4 2 @30 p0; wolf 12 0.9 @40 p0; dowager 2 5 @48 p1; hearse 3 6 @54 p0; bat 14 0.6 @66; wolf 5 0.9 @76 p1',
     ],
   },
 
   plaza: {
     n: 4, title: 'The Plaza Hotel', sub: 'The hottest afternoon of the summer, by midnight', theme: 'plaza', boss: 'biloxi',
-    cash: 1700, moon0: 3, pay: 0.4, hp0: 0.92, grow: 0.185,
+    cash: 1400, moon0: 3, pay: 0.4, hp0: 1.1, grow: 0.8,
     rules: { heatwave: 0.15 },     // towers without a cold drink fire this much slower
     hq: { x: 12, y: 0, w: 5, h: 3, model: 'plaza', name: 'The parlour suite' },
     map: [
@@ -161,9 +161,9 @@ export const CHAPTERS = {
     ],
     gives: {},
     nights: [
-      'crasher 14 0.8 @0 p0; polo 4 1.8 @8 p1; ashman 8 1.2 @14 p2; flapper 10 0.7 @26 p0; oldmoney 2 4 @32 p1',
-      'wolf 7 1.4 @0 p2; hearse 2 6 @4 p0; bat 10 0.8 @18; dowager 2 4 @22 p1; crasher 14 0.6 @24 p1; broker 2 2 @38 p2',
-      'oldmoney 6 3 @0 p1; drowned 8 1.1 @6 p2; agent 5 1.8 @14 p0; polo 6 1.3 @26 p0; hearse 2 5 @34 p2; flapper 12 0.6 @44 p1',
+      'crasher 14 0.8 @0 p0; polo 4 1.8 @8 p1; oldmoney 2 4 @16 p1; ashman 8 1.2 @20 p2; flapper 10 0.7 @34 p0; crasher 14 0.6 @48 p1',
+      'wolf 7 1.4 @0 p2; hearse 2 6 @4 p0; dowager 2 4 @18 p1; crasher 14 0.6 @20 p1; bat 10 0.8 @32; broker 3 2 @42 p2; polo 5 1 @52 p0',
+      'oldmoney 5 3 @0 p1; drowned 5 1.4 @8 p2; agent 5 1.8 @16 p0; flapper 12 0.6 @26 p1; polo 5 1.4 @36 p0; hearse 2 5 @44 p2; crasher 14 0.6 @50 p0',
       'broker 5 1.6 @0 p0; wolf 11 1 @8 p1; ashman 20 0.6 @12 p2; dowager 3 5 @22 p0; bat 14 0.6 @32; hearse 3 5 @38 p1; oldmoney 5 3 @48 p2',
       'polo 14 0.7 @0 p2; drowned 16 0.7 @6 p1; oldmoney 8 2.2 @14 p0; wolf 16 0.7 @26 p2; dowager 4 4 @34 p1; hearse 4 4 @42 p0; flapper 24 0.35 @54 p1',
       'hearse 6 3 @0 p1; broker 6 1.5 @6 p2; crasher 40 0.3 @10 p0; wolf 18 0.6 @24 p1; bat 22 0.45 @34; oldmoney 10 2 @38 p2; dowager 5 3.5 @44 p0; polo 14 0.7 @56 p1',
@@ -173,7 +173,7 @@ export const CHAPTERS = {
 
   eastegg: {
     n: 5, title: 'East Egg', sub: "The green light at the end of Daisy's dock", theme: 'eastegg', boss: 'tom',
-    cash: 1800, moon0: 5, pay: 0.32, hp0: 1.3, grow: 0.26,
+    cash: 1600, moon0: 5, pay: 0.32, hp0: 1.5, grow: 0.47,
     hq: { x: 1, y: 7, w: 3, h: 3, model: 'dock', name: 'The green light' },
     map: [
       '~~~~~~~....T..........TTTTTT',
@@ -207,7 +207,7 @@ export const CHAPTERS = {
       'hearse 5 3.5 @0 p0; wolf 15 0.75 @8 p1; dowager 4 4 @18 p1; bat 18 0.5 @28; polo 14 0.7 @34 p0; oldmoney 9 2.2 @44 p0; broker 5 1.6 @52 p1',
       'oldmoney 14 1.6 @0 p1; crasher 44 0.28 @4 p0; drowned 20 0.6 @20 p1; wolf 20 0.55 @30 p0; dowager 6 3 @36 p0; hearse 6 3 @46 p1; bat 26 0.4 @58',
       'polo 24 0.5 @0 p0; hearse 6 3 @6 p1; flapper 36 0.28 @18 p1; oldmoney 14 1.7 @26 p0; wolf 22 0.5 @38 p1; dowager 6 3 @46 p0; broker 8 1.2 @52 p1; bat 26 0.4 @62',
-      'klipspringer 2 14 @0 p0; ashman 36 0.4 @4 p1; oldmoney 14 1.7 @16 p1; hearse 8 2.5 @26 p0; wolf 24 0.5 @38 p1; polo 22 0.5 @48 p0; dowager 6 3 @52 p1; bat 30 0.35 @64',
+      'klipspringer 1 1 @0 p0; ashman 32 0.4 @4 p1; oldmoney 12 1.8 @14 p1; hearse 7 2.5 @24 p0; klipspringer 1 1 @32 p1; wolf 24 0.5 @38 p1; polo 22 0.5 @48 p0; dowager 6 3 @52 p1; bat 30 0.35 @64',
       'oldmoney 10 2 @0 p1; flapper 30 0.35 @6 p0; polo 16 0.7 @18 p1; tom 1 1 @28 p0; dowager 5 4 @34 p0; bat 24 0.5 @42; wolf 18 0.7 @50 p1; hearse 6 3.5 @58 p0; oldmoney 12 2 @68 p1; flapper 30 0.35 @76 p0',
     ],
   },
@@ -225,15 +225,26 @@ export function unlocked(chapter, night) {
   return out;
 }
 
-/** Endless mode ("Boats against the current"): nights past the written ones. Deterministic in n. Returns the same string syntax. */
+/**
+ * Endless mode ("Boats against the current"): nights past the written ones. Deterministic in n. Returns the same string syntax.
+ * The crowd grows by a tenth each night until the road is full; after that the company grows more distinguished instead. Bosses call
+ * every other night, then every night, then in delegations. The current always wins; the question is how far up it one gets.
+ */
 export function endlessNight(n, pathCount) {
   const pool = [['crasher', 26, 0.4], ['flapper', 20, 0.4], ['ashman', 20, 0.5], ['polo', 12, 0.7], ['wolf', 14, 0.7], ['bat', 16, 0.5], ['drowned', 14, 0.7], ['oldmoney', 8, 2], ['hearse', 4, 3.5], ['dowager', 3, 4], ['broker', 4, 1.8], ['agent', 5, 1.4]];
+  const elite = [['hearse', 4, 3], ['oldmoney', 8, 1.6], ['polo', 12, 0.6], ['dowager', 4, 3], ['wolf', 14, 0.6]];
   const bosses = ['klipspringer', 'fouldust', 'wolfsheim', 'biloxi', 'tom'];
-  const g = [];
+  const g = [], past = Math.max(0, n - 6), one = pathCount === 1 ? 1.5 : 1;                // where there is one road, everybody takes it
+  const crowd = Math.min(1.5, 0.65 * one * Math.pow(1.1, past)), rank = Math.min(1.8, 0.8 * one * Math.pow(1.14, past));
   for (let i = 0; i < 7; i++) {
     const [k, c, gap] = pool[(n * 5 + i * 7 + ((n * i) % 3)) % pool.length];
-    g.push(`${k} ${Math.round(c * (1 + n * 0.04))} ${gap} @${i * 9} p${(n + i) % pathCount}`);
+    g.push(`${k} ${Math.round(c * crowd)} ${(gap / Math.sqrt(crowd)).toFixed(2)} @${i * 9} p${(n + i) % pathCount}`);
   }
-  if (n % 4 === 0) g.push(`${bosses[(n / 4 - 1) % 5]} ${1 + Math.floor(n / 20)} 12 @24 p${n % pathCount}`);
+  for (let i = 0; i < Math.min(3, Math.floor((n - 6) / 3)); i++) {
+    const [k, c, gap] = elite[(n + i * 2) % elite.length];
+    g.push(`${k} ${Math.round(c * rank)} ${(gap / rank).toFixed(2)} @${12 + i * 13} p${(n + i + 1) % pathCount}`);
+  }
+  const calls = Math.round((n < 7 ? 0 : n < 12 ? 1 - (n % 2) : Math.min(40, Math.pow(1.4, n - 11))) * one);
+  for (let i = 0; i < calls; i++) g.push(`${bosses[((n >> 1) + 1 + i * 2) % 5]} 1 1 @${16 + Math.round(i * 60 / calls)} p${(n + i) % pathCount}`);
   return g.join('; ');
 }

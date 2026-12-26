@@ -5,8 +5,8 @@ export const EVENTS = {
     text: 'A fruiterer in New York has sent five crates of oranges and lemons, as he does every Friday. Today is not a Friday. The butler presents his thumb for inspection. It is ready.',
     choices: [
       { label: 'Press them all', note: 'Presses, stills and foundries run 40% faster tonight', fx: { mod: [{ stat: 'craft', v: 0.4, nights: 1, name: 'Citrus surplus' }] }, result: 'By dusk the back door is a pyramid of pulpless halves.' },
-      { label: 'Serve them to the staff', note: '+6 gin rickeys', fx: { goods: { cocktail: 6 } }, result: 'The staff are moved, and slightly sticky.' },
-      { label: 'Sell the crates on', note: '+$70', fx: { cash: 70 }, result: 'The fruiterer buys them back at a loss and asks no questions.' },
+      { label: 'Serve them to the staff', note: '+9 gin rickeys', fx: { goods: { cocktail: 9 } }, result: 'The staff are moved, and slightly sticky.' },
+      { label: 'Sell the crates on', note: '+$90', fx: { cash: 90 }, result: 'The fruiterer buys them back at a loss and asks no questions.' },
     ],
   },
   commissioner: {
@@ -22,8 +22,8 @@ export const EVENTS = {
     who: 'owleyes', title: 'The books are real',
     text: 'A stout man in enormous spectacles has been in the library for about a week. He holds up a volume bound in something that was once somebody. "Absolutely real," he says. "It has pages and everything. Do you want to know what is on page ninety?"',
     choices: [
-      { label: 'Read him page ninety', note: 'Towers deal 15% more damage for 2 nights', fx: { mod: [{ stat: 'dmg', v: 0.15, nights: 2, name: 'Page ninety' }] }, result: 'You read it aloud. A chandelier nods.' },
-      { label: 'Ask about the silver', note: '+5 silver', fx: { goods: { silver: 5 } }, result: 'It had been holding the page.' },
+      { label: 'Read him page ninety', note: 'Towers deal 15% more damage tonight', fx: { mod: [{ stat: 'dmg', v: 0.15, nights: 1, name: 'Page ninety' }] }, result: 'You read it aloud. A chandelier nods.' },
+      { label: 'Ask about the silver', note: '+8 silver', fx: { goods: { silver: 8 } }, result: 'It had been holding the page.' },
       { label: 'Put it back on its shelf', note: 'The Dream recovers 2', fx: { dream: 2 }, result: '"If one brick is removed," he mutters, relieved, "the whole library is liable to collapse."' },
     ],
   },
@@ -33,7 +33,7 @@ export const EVENTS = {
     choices: [
       { label: 'Spread the rumour', note: 'East Egg Trust jumps 12%', fx: { stock: { EGG: 0.12 } }, result: 'By lunch it is a fact.' },
       { label: 'Deny the rumour', note: 'East Egg Trust drops 12%', fx: { stock: { EGG: -0.12 } }, result: 'By lunch it is a scandal, which is a fact with a hat on.' },
-      { label: 'Sell him a bond', note: '+$45', fx: { cash: 45 }, result: 'He seemed to want one more than I had expected anybody to.' },
+      { label: 'Sell him a bond', note: '+$60', fx: { cash: 60 }, result: 'He seemed to want one more than I had expected anybody to.' },
     ],
   },
   jordanbet: {
@@ -66,9 +66,9 @@ export const EVENTS = {
     who: 'wilson', title: 'Wind off the valley',
     text: 'George Wilson telephones to say that the wind is up and the ash is coming your way, and some of it is walking. He wonders if you would like it delivered or whether you would rather it just arrived.',
     choices: [
-      { label: 'Have it delivered', note: '+20 ash; six ash-grey men come with it tonight', fx: { goods: { ash: 20 }, spawn: 'ashman 6 1.4 @8' }, result: 'It comes in scuttles, mostly.' },
-      { label: 'Shut the windows', note: '−$30', fx: { cash: -30 }, result: 'There are a great many windows.' },
-      { label: 'Buy the valley’s stock first', note: 'Valley Ash & Dust rises 14%', fx: { stock: { ASH: 0.14 } }, result: 'Nothing recommends an investment like its being about to bury you.' },
+      { label: 'Have it delivered', note: '+35 ash; six ash-grey men come with it tonight', fx: { goods: { ash: 35 }, spawn: 'ashman 6 1.4 @8' }, result: 'It comes in scuttles, mostly.' },
+      { label: 'Shut the windows', note: '−$30; the Dream recovers 1', fx: { cash: -30, dream: 1 }, result: 'There are a great many windows. The house seems grateful.' },
+      { label: 'Buy the valley’s stock first', note: 'Valley Ash & Dust rises 14%; four ash-grey men come tonight to thank you', fx: { stock: { ASH: 0.14 }, spawn: 'ashman 4 1.6 @10' }, result: 'Nothing recommends an investment like its being about to bury you.' },
     ],
   },
   shirts: {
@@ -76,7 +76,7 @@ export const EVENTS = {
     text: 'I have got a man in England who buys me clothes. He sends over a selection at the beginning of each season. This season he has sent four hundred, and an apology, and a stake.',
     choices: [
       { label: 'Unpack them all', note: 'Charm to full', fx: { charm: 100 }, result: 'They fall in a soft rich heap. You feel a great deal better about everything.' },
-      { label: 'Sell them on Fifth Avenue', note: '+$110', fx: { cash: 110 }, result: 'Coral sells out by noon.' },
+      { label: 'Sell them on Fifth Avenue', note: '+$80', fx: { cash: 80 }, result: 'Coral sells out by noon.' },
     ],
   },
   telephone: {
@@ -161,7 +161,7 @@ export const EVENTS = {
     text: 'Klipspringer reports that the orchestra has discovered a chord. It has sent two of them to bed and opened a small door in the conservatory. They would like to know whether to go on.',
     choices: [
       { label: 'Go on', note: 'Towers fire 20% faster tonight; six bats come through the door', fx: { mod: [{ stat: 'rate', v: 0.2, nights: 1, name: 'The chord' }], spawn: 'bat 6 1.2 @14' }, result: 'The party has begun.' },
-      { label: 'Transpose it', note: 'Charm +25', fx: { charm: 25 }, result: 'In E-flat it only makes people cry.' },
+      { label: 'Transpose it', note: 'Charm +45', fx: { charm: 45 }, result: 'In E-flat it only makes people cry.' },
     ],
   },
   finnish: {
@@ -169,7 +169,7 @@ export const EVENTS = {
     text: 'My housekeeper mutters Finnish wisdom to herself over the electric stove. This morning she stopped, looked at the ticker, and said a number. I had the number translated. It was a price.',
     choices: [
       { label: 'Buy what she says', note: 'All three stocks rise 6%', fx: { stock: { EGG: 0.06, ASH: 0.06, WLF: 0.06 } }, result: 'She does not look round from the stove.' },
-      { label: 'Ask her for bacon and eggs', note: '+$35, the Dream recovers 1', fx: { cash: 35, dream: 1 }, result: 'There was money under the eggs. She has been worried about you.' },
+      { label: 'Ask her for bacon and eggs', note: '+$50, the Dream recovers 1', fx: { cash: 50, dream: 1 }, result: 'There was money under the eggs. She has been worried about you.' },
     ],
   },
 };

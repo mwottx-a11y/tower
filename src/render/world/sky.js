@@ -4,12 +4,12 @@ import { MOON_GLSL, noiseTextures } from './glsl.js';
 
 export function createSky(shared) {
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    side: THREE.BackSide, depthWrite: false, fog: false,      // painted last, at the far plane, so nobody pays for sky behind the lawn
     uniforms: {
       uNoise: { value: noiseTextures().noise }, uTime: shared.uTime, uMoonDir: shared.uSkyMoonDir, uMoonR: shared.uSkyMoonR, uMoonPhase: shared.uMoonPhase, uMoonCol: shared.uMoonCol,
       uZen: shared.uZen, uMid: shared.uMid, uHor: shared.uHor, uGlow: shared.uGlow, uCloud: shared.uCloud, uGlowI: shared.uGlowI, uFull: shared.uFull,
     },
-    vertexShader: /* glsl */`varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); }`,
+    vertexShader: /* glsl */`varying vec3 vDir; void main() { vDir = position; gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.)).xyww; }`,
     fragmentShader: /* glsl */`
       varying vec3 vDir; uniform float uTime, uGlowI, uFull; uniform vec3 uZen, uMid, uHor, uGlow, uCloud;
       ${MOON_GLSL}
@@ -36,7 +36,7 @@ export function createSky(shared) {
         #include <colorspace_fragment>
       }`,
   });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat); dome.renderOrder = -100; dome.frustumCulled = false;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat); dome.renderOrder = 100; dome.frustumCulled = false;
 
   // stars: crisp points, twinkling, never in front of the moon
   const R = seeded(1922), n = 1100, pos = new Float32Array(n * 3), dat = new Float32Array(n * 3);
@@ -47,12 +47,12 @@ export function createSky(shared) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('dat', new THREE.BufferAttribute(dat, 3));
   const smat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: shared.uTime, uDpr: shared.uDpr, uStars: shared.uStars, uMoonDir: shared.uSkyMoonDir, uMoonR: shared.uSkyMoonR },
     vertexShader: /* glsl */`
       attribute vec3 dat; varying vec3 vC; varying float vS; uniform float uTime, uDpr, uStars, uMoonR; uniform vec3 uMoonDir;
       void main() {
-        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.);
+        gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.)).xyww;
         float a = acos(clamp(dot(position, uMoonDir), -1., 1.)) / uMoonR;
         float k = (.55 + .45 * sin(uTime * (.6 + dat.z * 2.) + dat.y)) * uStars * smoothstep(1.05, 2.6, a) * smoothstep(0., .22, position.y);
         vS = dat.x; vC = mix(vec3(.72, .84, 1.), vec3(1., .86, .66), step(.8, dat.z)) * k * (dat.x > 3. ? 1.7 : .95);

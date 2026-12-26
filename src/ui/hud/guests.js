@@ -51,8 +51,10 @@ export function createGuests(app, tips) {
         set(sub, `Night ${s.night}, ${MOON_NAMES[s.moon].toLowerCase()}. ${total} expected.`);
         const k = s.night + '|' + open + '|' + fc.map(g => g.key + g.n + ':' + Math.round(g.hp)).join();
         rebuild(list, k, () => fc.map(entry));
-        const t = stockTips(s, fc), best = STOCK_KEYS.map(sym => [sym, t[sym]]).filter(x => x[1].n).sort((a, b) => b[1].weight - a[1].weight).slice(0, 2);
-        rebuild(tipBox, best.map(b => b[0] + b[1].n).join(), () => best.map(([sym, q]) => h('button.st', { on: { click: () => { app.ui.sym = sym; if (app.ui.panel !== 'exchange') app.setPanel('exchange'); else app.emit('ui'); } } }, ico('stock.' + sym), h('span', tipLine(s, sym, q)))));
+        // In the first two nights of the first summer there is quite enough to read without the share prices.
+        const early = s.chapter === 'westegg' && s.night < 3 && !s.endless;
+        const t = stockTips(s, fc), best = early ? [] : STOCK_KEYS.map(sym => [sym, t[sym]]).filter(x => x[1].n).sort((a, b) => b[1].weight - a[1].weight).slice(0, 2);
+        show(tipBox, best.length > 0); rebuild(tipBox, best.map(b => b[0] + b[1].n).join(), () => best.map(([sym, q]) => h('button.st', { on: { click: () => { app.ui.sym = sym; if (app.ui.panel !== 'exchange') app.setPanel('exchange'); else app.emit('ui'); } } }, ico('stock.' + sym), h('span', tipLine(s, sym, q)))));
         const a = night ? null : advice(s, fc); set(adv, a || ''); show(adv, !!a);
       }
       rebuild(faces, fc.map(g => g.key).join() + (night ? 'n' : ''), () => (night ? [] : fc.slice(0, 7).map(g => h('span' + (ENEMIES[g.key].boss ? '.b' : ''), ico(enemyIcon(g.key)), h('i.num', num(g.n))))));

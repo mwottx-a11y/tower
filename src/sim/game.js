@@ -2,7 +2,10 @@
 import { DT, createState, perk } from './state.js';
 import { getMap } from './map.js';
 import { CHAPTERS } from '../data/chapters.js';
-import { PARTIES, GOODS } from '../data/goods.js';
+import { PARTIES, GOODS, DIFFICULTY } from '../data/goods.js';
+import { STRUCTS } from '../data/structures.js';
+import { ENEMIES } from '../data/enemies.js';
+import { EVENTS } from '../data/dayevents.js';
 import { ABILITIES, HERO } from '../data/abilities.js';
 import { beginNight, stepCombat, nightOver, useAbility, stepHero, heroHome } from './combat.js';
 import * as eco from './economy.js';
@@ -22,7 +25,7 @@ export class Game {
     this.dusk = null;        // the afternoon before tonight, exactly as it was when the sun went down
     if (opts.load) {
       const d = typeof opts.load === 'string' ? JSON.parse(opts.load) : clone(opts.load);
-      this.s = d.s; this.dusk = d.dusk || null;
+      this.s = mend(d && d.s); this.dusk = d.dusk ? mend(d.dusk) : null;
     } else {
       this.s = createState(opts); this.s.ledger = eco.openLedger();
       eco.market(this.s); eco.relink(this.s);
@@ -31,7 +34,7 @@ export class Game {
     if (!opts.load) this.sendHome();
     if (this.s.phase === 'night') this.remember();
   }
-  save() { return JSON.stringify({ v: 1, s: this.s, dusk: this.dusk }); }
+  save() { const s = this.s, back = s.phase === 'night' || s.phase === 'lost'; return JSON.stringify({ v: 1, s, dusk: back ? this.dusk : null }); }   // by day there is no evening to go back to
 
   // ── The clock ──
   step() {
@@ -86,7 +89,7 @@ export class Game {
     const s = this.s, A = s.abil.repeat, back = ABILITIES.repeat.back + perk(s, 'back');
     if (s.phase !== 'night') return no('There is no past to repeat until something has happened.');
     if (A.uses >= 1 + perk(s, 'rewind')) return no('Even you cannot repeat it again tonight, old sport.');
-    if (!this.past.length || s.nightT < 1) return no('It has only just begun.');
+    if (!this.past.length || s.nightT < 1 || s.nightT - this.past[0].t < 1) return no('It has only just begun.');
     let i = this.past.length - 1;
     while (i > 0 && this.past[i].t > s.nightT - back + 1e-6) i--;
     const snap = this.past[i], uses = A.uses + 1, rewinds = s.stats.rewinds + 1;
@@ -168,6 +171,23 @@ export class Game {
     this.events.length = 0;
     return { ok: true, phase: this.s.phase, night, seconds: t, over: this.s.phase !== 'night', book: this.s.phase === 'night' || this.s.phase === 'lost' ? null : this.s.books[this.s.books.length - 1] };
   }
+}
+
+/** A saved state, made whole: anything a later edition has added is filled in, and anything it has struck out is let go. Throws if it is not one of ours. */
+function mend(s) {
+  if (!s || typeof s !== 'object' || s.v !== 1 || !CHAPTERS[s.chapter] || !Array.isArray(s.structs)) throw new Error('That is not an evening we recognise.');
+  if (!DIFFICULTY[s.difficulty]) s.difficulty = 'normal';
+  if (!Array.isArray(s.perks)) s.perks = [];
+  const blank = createState({ chapter: s.chapter, difficulty: s.difficulty, perks: s.perks, endless: s.endless }), plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  for (const k in blank) {
+    if (s[k] === undefined || (s[k] === null && blank[k] !== null)) s[k] = blank[k];
+    else if (plain(blank[k]) && plain(s[k])) for (const q in blank[k]) if (s[k][q] === undefined) s[k][q] = blank[k][q];
+  }
+  if (s.structs.some(st => st.kind !== 'hq' && !STRUCTS[st.key])) { s.structs = s.structs.filter(st => st.kind === 'hq' || STRUCTS[st.key]); s.capsules = []; for (const st of s.structs) { st.inc = {}; st.resv = {}; } eco.relink(s); }
+  s.enemies = s.enemies.filter(e => ENEMIES[e.key]);
+  s.spawns = s.spawns.filter((g, i) => i < s.spawnI || ENEMIES[g.key]);
+  if (s.event && !EVENTS[s.event]) s.event = null;                 // otherwise he waits in the hall for ever, and nobody may deal
+  return s;
 }
 
 /** Where combat's legs will take him. Water, walls and trees are walked around. */

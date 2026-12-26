@@ -1,7 +1,7 @@
 // The plate that opens when a structure is selected. Rebuilt only when the structure itself changes shape
 // (another id, level or branch, or the day turning to night); figures are patched in place.
 import { h, ico, set, cls, attr, css, show, disable, off, num, money, trim, pct, clamp, cap, plural, svgEl } from './dom.js';
-import { towerStats, towerFigures, towerNotes, ammoLife, makeRates, industryStatus, stored, sellValue, barPrice, priced, affordable, structName, statRow, TYPE_NAME } from './facts.js';
+import { arrivals, towerStats, towerFigures, towerNotes, ammoLife, makeRates, industryStatus, stored, sellValue, barPrice, priced, affordable, structName, statRow, TYPE_NAME } from './facts.js';
 import { thumb, recipe } from './tray.js';
 import { STRUCTS } from '../../data/structures.js';
 import { GOODS } from '../../data/goods.js';
@@ -89,7 +89,9 @@ export function createInspector(app, tips) {
     }
     // open bar
     let serve = null;
-    if (row.atk !== 'gaze') {
+    // Not offered until there is, or could be, something to pour.
+    const pressed = arrivals(s.chapter).press;
+    if (row.atk !== 'gaze' && (st.serve || (pressed !== undefined && pressed <= s.night) || stored(s, 'cocktail') >= 1)) {
       const sw = h('button.switch', { role: 'switch', 'aria-checked': 'false', on: { click: () => app.do({ type: 'serve', id: st.id }) } }, ico('good.cocktail'), h('span.t', h('b', 'Open bar'), h('small', 'Fires 35% faster on gin rickeys')), h('i.knob'));
       serve = sw; P.push(s2 => { const t = st2(s2); attr(sw, 'aria-checked', String(!!t.serve)); });
     }

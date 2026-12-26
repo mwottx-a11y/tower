@@ -133,7 +133,7 @@ export class Beams extends Batch {
 }
 
 // ───────────────────────────── decals: drawings on the lawn ─────────────────────────────
-export const D = { soft: 0, smile: 1, glare: 2, wheel: 3, shirts: 4, ward: 5, scallop: 6 };
+export const D = { soft: 0, smile: 1, glare: 2, wheel: 3, shirts: 4, ward: 5, scallop: 6, hero: 7, court: 8 };
 const DECAL_VERT = /* glsl */`
   attribute vec4 aP, aC, aD;
   varying vec2 vP; varying vec4 vC, vD;
@@ -184,6 +184,14 @@ const DECAL_FRAG = /* glsl */`
       a *= smoothstep(0.0, 0.5, left) * smoothstep(0.0, 0.3, age);
     } else if (kind < 5.5) {                                                 // the chaperone's ward
       float dots = smoothstep(0.3, 0.7, 0.5 + 0.5 * cos(th * 36.0 + uT)); a = ring(r, 0.96, 0.02) * 0.8 + ring(r, 0.9, 0.025) * dots * 0.7 + smoothstep(0.5, 1.0, r) * 0.12;
+    } else if (kind > 6.5 && kind < 7.5) {                                   // Mr. Gatsby stands here: a green ring edged in ink, eight small rays, legible on pale road and dark lawn alike
+      float t = th + uT * 0.5, line = ring(r, 0.70, 0.085), rayw = smoothstep(0.80, 0.94, cos(t * 8.0)) * smoothstep(0.99, 0.95, r) * smoothstep(0.80, 0.84, r);
+      float edge = smoothstep(0.62, 0.52, r), lit = clamp(line * 1.5 + rayw * 1.4, 0.0, 1.0), ink = max(ring(r, 0.70, 0.19), smoothstep(0.62, 0.86, cos(t * 8.0)) * smoothstep(1.0, 0.94, r) * smoothstep(0.7, 0.8, r));
+      a = max(lit, max(ink * 0.72, edge * (0.20 + 0.10 * sin(uT * 2.2)))); c = mix(mix(vec3(0.004, 0.03, 0.03), c * 0.55, edge), c * 1.25, lit); cover = 1.0;
+    } else if (kind > 7.5) {                                                  // a principal is holding court: a slow dark sunburst with a double rim in his colour
+      float t = th - uT * 0.22, fan = smoothstep(-0.12, 0.12, cos(t * 12.0)) * smoothstep(0.42, 0.66, r) * smoothstep(0.88, 0.84, r);
+      float rims = clamp(ring(r, 0.93, 0.045) * 1.4 + ring(r, 0.845, 0.022) * 1.2, 0.0, 1.0), pulse = 0.85 + 0.15 * sin(uT * 3.0);
+      a = max(rims, max(fan * 0.72, smoothstep(0.95, 0.7, r) * 0.5)); c = mix(vec3(0.012, 0.006, 0.02), c * 1.15 * pulse, clamp(rims + fan * 0.55, 0.0, 1.0)); cover = 1.0;
     } else {                                                                  // the downbeat: a scalloped wave leaving the bandstand; age 0..1
       float e = 1.0 - pow(1.0 - age, 2.2), sc = 0.035 * abs(sin(th * 12.0));
       float q = r - e * 0.97 + sc; a = smoothstep(0.03, 0.0, abs(q)) + smoothstep(0.018, 0.0, abs(q + 0.075)) * 0.6 + smoothstep(-0.3, 0.0, q) * step(q, 0.0) * 0.1; a *= (1.0 - age) * smoothstep(1.0, 0.97, r);

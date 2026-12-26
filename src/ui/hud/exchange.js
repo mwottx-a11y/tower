@@ -105,7 +105,7 @@ export function createExchange(app, tips, onTrade) {
   }
 
   return {
-    el, anchors: { sell: g => rows[g].s5, short: () => bShort, sym: k => syms[k].b, tab: k => tabBtns.find(b => b.dataset.k === k), get narrow() { return getComputedStyle(tabBtns[0].parentNode).display !== 'none'; }, get tabNow() { return tab; } },
+    el, anchors: { sell: g => rows[g].s5, short: () => bShort, cover: () => bClose, sym: k => syms[k].b, tab: k => tabBtns.find(b => b.dataset.k === k), get narrow() { return getComputedStyle(tabBtns[0].parentNode).display !== 'none'; }, get tabNow() { return tab; } },
     reset() { priceHist = null; ratioShown = ''; tab = 'goods'; },
     showShares() { tab = 'shares'; },
     /** Prices are remembered whether or not anybody is looking. */
@@ -137,7 +137,7 @@ export function createExchange(app, tips, onTrade) {
 
       const coupon = ECON.bondCoupon + perk(s, 'coupon') + mod(s, 'coupon'), left = s.endless ? 99 : s.nights - s.night + 1, day = s.phase === 'day';
       set(bondN, `${s.bonds} of ${ECON.bondMax}`);
-      set(bondT, !day ? 'The bond desk keeps bankers’ hours. Buy by day; sell when you like.' : `Pays $${coupon} every dawn, for ever. ${left * coupon + ECON.bondResale > ECON.bondCost ? `Bought now it returns ${money(left * coupon)} by the last night.` : 'Too late in the season to pay for itself.'}`);
+      set(bondT, !day ? 'The bond desk keeps bankers’ hours. Buy by day; sell when you like.' : `Pays $${coupon} every dawn, for ever. ${left * coupon + ECON.bondResale > ECON.bondCost ? `Bought now, it brings ${money(left * coupon)} by the last night, and sells back at ${money(ECON.bondResale)}.` : 'Too late in the season to pay for itself.'}`);
       set(bond1.q, money(ECON.bondCost)); set(bondS.q, money(ECON.bondResale)); disable(bond1, !day || s.cash < ECON.bondCost || s.bonds >= ECON.bondMax); disable(bondS, !s.bonds);
       const lim = creditLimit(s), call = lim * ECON.loanCallAt;
       set(debtN, s.debt >= 1 ? `${money(s.debt)} owed` : 'Nothing owed'); css(debtFill, 'width', clamp((s.debt / call) * 100, 0, 100).toFixed(0) + '%'); cls(debtFill, 'over', s.debt > lim);

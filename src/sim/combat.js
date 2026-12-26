@@ -26,6 +26,7 @@ export const COMBAT = {
   hop: 2.2, hopKeep: 0.85, // chain lightning: tiles per jump, damage kept per jump
   drinkRate: 0.35,       // open bar: fire rate while the drink lasts
   carHit: 0.8,           // half-width of the Yellow Car, morally speaking
+  knockFull: 4, knockFade: 0.5, // the first four cars throw a guest the whole distance; after that he has learned to roll
   carReach: 3,           // a garage further than this from the road is an ornament
   scatter: 1.5,          // seconds Tom spends as bats
   brokerPayback: 1.5,
@@ -176,7 +177,7 @@ function makeEnemy(s, map, key, path, d, opts = {}) {
     ox: 0, oy: 0,                                                         // where a flyer took off
     slow: 0, slowT: 0, stunT: 0, stunRest: 0, danceT: 0, danceRest: 0, dance: 0, charmT: 0,
     weep: 0, weepT: 0, mark: 0, markT: 0, revealT: 0, burn: 0, burnT: 0, burnBy: null, moonT: 0, ward: 0,
-    haste: 0, hasteT: 0, chargeT: 0, chargeCd: def.charge ? rand(s, 1.5, def.charge.every) : 0,
+    haste: 0, hasteT: 0, chargeT: 0, chargeCd: def.charge ? rand(s, 1.5, def.charge.every) : 0, knocks: 0,
     cd: 0, lockT: 0, lockId: null, done: false, took: 0, phase: 0, invT: 0, shed: 0, born: s.t,
   };
   if (def.song) e.cd = def.song.every * 0.55;
@@ -873,7 +874,12 @@ function stepCar(ctx, c) {
     c.hit.push(e.id);
     hurt(ctx, e, c.dmg * (e.boss ? 0.5 : 1), 'physical', c.pierce, c.from, 'garage', true);
     if (c.coins) { s.cash += c.coins; s.ledger.bounty += c.coins; s.stats.earned += c.coins; out.push({ e: 'cash', n: c.coins, x: e.x, y: e.y, why: 'coins' }); }
-    if (c.knock && e.hp > 0 && !(e.invT > 0)) { e.d = Math.max(0, e.d - c.knock * soft(e)); place(ctx.map, e, 1); }
+    if (c.knock && e.hp > 0 && !(e.invT > 0)) {
+      // Without this, five Death Cars and a band hold a mending guest on the same yard of road until the end of the world.
+      e.knocks = (e.knocks || 0) + 1;
+      e.d = Math.max(0, e.d - c.knock * soft(e) * Math.pow(COMBAT.knockFade, Math.max(0, e.knocks - COMBAT.knockFull)));
+      place(ctx.map, e, 1);
+    }
   }
   return c.d > c.end;
 }

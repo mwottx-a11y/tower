@@ -22,6 +22,9 @@ function blueprint(key, lvl, branch) {
   return (baked[id] = d);
 }
 
+/** Bake a model ahead of need. Costs nothing if it has been done. */
+export function prepare(key, lvl = 1, branch = null) { if (DEFS[key]) blueprint(key, lvl, STRUCTS[key].kind === 'tower' && lvl >= 3 ? branch || 'a' : null); }
+
 export function makeStructure(key, lvl = 1, branch = null) {
   if (!DEFS[key]) throw new Error('No blueprint for ' + key);
   lvl = Math.max(1, Math.min(3, lvl | 0));
