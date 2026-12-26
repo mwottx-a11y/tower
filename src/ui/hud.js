@@ -67,11 +67,11 @@ export function createHUD(root, app) {
     if (!app.s || !app.view || !app.view.insets) return; const i = insets(), k = JSON.stringify(i); if (k === framed) return;
     const first = !framed; framed = k; goal4 = i; if (first || size === 'wide' || !now4) { now4 = { ...i }; goal4 = null; app.view.insets(i, first || size === 'wide'); }
   }
-  /** On small glass the furniture comes and goes, so the camera steps back or forward rather than blinking. */
+  /** On small glass the furniture comes and goes, so the camera steps back or forward rather than blinking. Not while something is being looked at: it can wait until that is put down. */
   function glide(dt) {
-    if (!goal4) return; let far = 0; const k = 1 - Math.exp(-9 * dt);
+    if (!goal4 || (app.ui.sel !== null && app.ui.sel !== undefined)) return; let far = 0; const k = 1 - Math.exp(-9 * dt);
     for (const e of ['t', 'r', 'b', 'l']) { now4[e] += (goal4[e] - now4[e]) * k; far = Math.max(far, Math.abs(goal4[e] - now4[e])); }
-    if (far < 0.5) { now4 = goal4; goal4 = null; } if (app.ui.sel === null || app.ui.sel === undefined) app.view.insets({ ...now4 });
+    if (far < 0.5) { now4 = goal4; goal4 = null; } app.view.insets({ ...now4 });
   }
   let tall = innerHeight > innerWidth;
   addEventListener('resize', () => { measure(); acc = TICK; if (tall !== innerHeight > innerWidth) { tall = !tall; framed = ''; } });      // turned over: frame it afresh

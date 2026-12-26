@@ -3,15 +3,19 @@
 import { STOCKS, STOCK_KEYS, MOON_NAMES } from './goods.js';
 import { ENEMIES } from './enemies.js';
 
+// when, then headline and sub-headline, as many pairs as there are ways of putting it
 const LEAD = [
   [(b, s) => s.phase === 'won' && s.chapter === 'eastegg', 'East Egg for Sale', 'Count Buchanan Survived by No One. Property Includes Cellar'],
   [(b, s) => s.phase === 'won' && s.chapter === 'plaza', 'Man Who Made Boxes in Box', 'Wedding Below “Largely Unaffected.” Lift Out of Service'],
   [(b, s) => s.phase === 'won' && s.chapter === 'speakeasy', 'Financier Found in Tablecloth', 'Mr. Wolfsheim Recalls Nothing. Nine Ballplayers Sought'],
   [(b, s) => s.phase === 'won' && s.chapter === 'ashes', 'Dust Settles', 'Officials Had Been Told It Would Not'],
   [(b, s) => s.phase === 'won' && s.chapter === 'westegg', 'Boarder Finally Leaves', 'Piano Recovered From Sound in Playable Condition'],
-  [b => b.leaks === 0 && b.kills > 80, 'Eighty Turned Away at Door', 'Host Regrets Nothing, Says Butler'],
-  [b => b.leaks === 0 && b.kills > 30, 'Party a Success; Most Guests Dead on Arrival', 'And, by Four in the Morning, on Departure'],
-  [b => b.leaks === 0, 'Quiet Evening at West Egg', 'Neighbours Report Only Screaming, Saxophones'],
+  [b => b.leaks === 0 && b.kills > 80, 'Eighty Turned Away at Door', 'Host Regrets Nothing, Says Butler',
+    'Invitations Exceed Pulses', 'Caterers Paid by the Head, Then by the Rest', 'Gardener Resigns', 'Roses Never Better, He Admits'],
+  [b => b.leaks === 0 && b.kills > 30, 'Party a Success; Most Guests Dead on Arrival', 'And, by Four in the Morning, on Departure',
+    'No One Got In', 'A Great Many Tried. Several Had Dressed', 'Lawn Raked at Dawn', 'Rake Raked Afterwards', 'Best People Seen Off', 'Also Heard, Smelt'],
+  [b => b.leaks === 0, 'Quiet Evening at Mr. Gatsby’s', 'Neighbours Report Only Screaming, Saxophones',
+    'Small Gathering, Smaller Afterwards', 'Coats Unclaimed', 'Light Attendance, Then None', 'Hors-d’Oeuvres Outlive Guests'],
   [b => b.dreamLost >= 8, 'Uninvited Guests Reach Conservatory', 'Host “Shaken.” Several Vases, One Illusion Broken'],
   [b => b.speakeasy > 400, 'Drug-Stores Report Remarkable Health', 'Public Cannot Get Enough of Whatever It Is'],
   [b => b.stolen > 60, 'Margin Callers at Large', 'Money Last Seen Leaving in Bowler Hats'],
@@ -51,9 +55,10 @@ const gossip = (s, family, fell) => (!(s.spawns || []).some(q => ENEMIES[q.key] 
 
 export function headline(book, s) {
   const lead = LEAD.find(l => l[0](book, s)), k = (s.seed * 31 + book.night * 17 + s.chapter.length * 7) >>> 0;
+  const l = 1 + 2 * (((s.seed >>> 0) + book.night) % ((lead.length - 1) / 2));      // two clean nights running are not reported in the same words
   const special = ITEMS.filter((_, i) => i < 14).filter(i => i[0](book, s)), filler = ITEMS.slice(14);
   const items = [];
-  for (let i = 0; i < special.length && items.length < 2; i++) items.push(special[(k + i) % special.length]);
+  for (let i = 0; i < special.length && items.length < Math.min(2, Math.ceil(special.length / 2)); i++) items.push(special[(k + i) % special.length]);
   for (let i = 0; items.length < 3; i++) { const f = filler[(k + i * 3) % filler.length]; if (!items.includes(f)) items.push(f); }
   // the stock that moved most, as a market note
   let best = null;
@@ -61,5 +66,5 @@ export function headline(book, s) {
   const pct = Math.abs(best.ch * 100).toFixed(1);
   if (Math.abs(best.ch) < 0.002) items.push([null, 'Exchange', 'Trading was thin. The ticker is understood to have been asleep.']);
   else items.push([null, 'Exchange', `${STOCKS[best.y].name} ${best.ch < 0 ? 'fell' : 'rose'} ${pct} per cent. in the night’s trading. ${gossip(s, STOCKS[best.y].family, best.ch < 0)}`]);
-  return { head: lead[1], sub: lead[2], items: items.map(i => ({ head: i[1], text: i[2] })), weather: `${WEATHER[k % WEATHER.length]} ${MOON_NAMES[s.moon]}.` };
+  return { head: lead[l], sub: lead[l + 1], items: items.map(i => ({ head: i[1], text: i[2] })), weather: `${WEATHER[k % WEATHER.length]} ${MOON_NAMES[s.moon]}.` };
 }

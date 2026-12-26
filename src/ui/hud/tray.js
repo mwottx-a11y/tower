@@ -1,5 +1,5 @@
 // The bottom of the screen: Gatsby and what he can do, and the tray of things money can buy.
-import { h, ico, set, cls, attr, css, disable, off, num, money, trim, clamp, pct, cap } from './dom.js';
+import { h, ico, set, cls, attr, css, disable, off, num, money, trim, clamp, pct, cap, sure } from './dom.js';
 import { SHORT, arrivals, phantom, towerStats, towerFigures, towerNotes, ammoLine, makeRates, costOf, affordable, TYPE_NAME } from './facts.js';
 import { GATSBY } from '../icons.js';
 import { STRUCTS, TOWER_KEYS, INDUSTRY_KEYS } from '../../data/structures.js';
@@ -96,13 +96,16 @@ export function createTray(app, tips) {
   function setTab(k) { if (tab === k) return; tab = k; layout(); }
   function layout() {
     for (const k in tabs) attr(tabs[k], 'aria-selected', String(k === tab));
-    attr(row, 'aria-label', tab === 'tower' ? 'Violence' : 'Industry'); row.replaceChildren(...order[tab].map(k => items[k].el)); row.scrollLeft = 0; swell();
+    attr(row, 'aria-label', tab === 'tower' ? 'Violence' : 'Industry'); row.replaceChildren(...order[tab].map(k => items[k].el)); row.scrollLeft = 0;
+    rule.disconnect(); for (const n of [row, ...row.children]) rule.observe(n);      // which answers once at once, when the page has been laid out
   }
-  const swell = () => { css(row, 'touch-action', row.scrollWidth > row.clientWidth + 4 ? 'pan-x' : 'none'); cls(row, 'more', row.scrollWidth > row.clientWidth + row.scrollLeft + 4); };
+  // Asked for only when the row has been scrolled, refilled or resized: a width asked for every tick is a page laid out every tick.
+  const swell = () => { const w = row.clientWidth, all = row.scrollWidth; css(row, 'touch-action', all > w + 4 ? 'pan-x' : 'none'); cls(row, 'more', all > w + row.scrollLeft + 4); };
+  const rule = new ResizeObserver(swell); rule.observe(row);
   row.addEventListener('scroll', swell, { passive: true });
   row.addEventListener('wheel', e => { if (row.scrollWidth > row.clientWidth && !e.deltaX) { row.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
-  const early = key => { const n = items[key].night; if (n > app.s.night) app.emit('event', { e: 'toast', text: `${STRUCTS[key].name} arrives on night ${n}.`, tone: 'info' }); return n > app.s.night; };
+  const early = key => { if (!items[key]) return true; const n = items[key].night; if (n > app.s.night) app.emit('event', { e: 'toast', text: `${STRUCTS[key].name} arrives on night ${n}.`, tone: 'info' }); return n > app.s.night; };
   function pick(key) {
     if (!items[key] || early(key)) return;
     const t = app.ui.tool; app.setTool(t && t.build === key ? null : { build: key });
@@ -138,7 +141,7 @@ export function createTray(app, tips) {
   const abil = {};
   const bar = h('div.abil', { role: 'group', 'aria-label': 'Abilities' }, ABILITY_KEYS.map(k => {
     const A = ABILITIES[k], left = h('span.left.num'), cost = h('span.cost.num', A.cost || '');
-    const el = h('button.ab.ab-' + k, { 'aria-label': `${A.name} (${A.key})`, on: { click: () => { if (off(el)) { deny(k); return; } if (app.cast) app.cast(k); else if (A.target === 'none') app.do({ type: 'ability', key: k }); else app.setTool({ ability: k }); } } }, ico('abil.' + k), h('i.sweep'), left, h('kbd', A.key), cost);
+    const el = h('button.ab.ab-' + k, { 'aria-label': `${A.name} (${A.key})`, on: { click: () => { if (off(el)) { deny(k); return; } if (k === 'repeat' && !sure(app, el, 'Again?')) { app.emit('event', { e: 'toast', text: `Tap again to go back ${A.back + perk(app.s, 'back')} seconds.`, tone: 'info' }); return; } if (app.cast) app.cast(k); else if (A.target === 'none') app.do({ type: 'ability', key: k }); else app.setTool({ ability: k }); } } }, ico('abil.' + k), h('i.sweep'), left, h('kbd', A.key), cost);
     tips.on(el, () => { const s = app.s, uses = 1 + perk(s, 'rewind'); return { title: A.name, key: A.key, text: A.blurb, rows: [A.cost ? ['Charm', num(A.cost), s.charm < A.cost ? 'bad' : null] : ['Left tonight', num(Math.max(0, uses - s.abil[k].uses))], A.cd ? ['Then rests', A.cd + 's'] : ['Goes back', A.back + perk(s, 'back') + 's'], A.radius && ['Reach', trim(A.radius) + ' tiles'], A.t && ['Lasts', A.t + 's'], A.dps && ['Damage a second', num(A.dps)]].filter(Boolean), foot: why(k) }; });
     if (A.target === 'point') liftable(app, el, false, e => { tips.hide(); if (off(el)) deny(k); else app.hand.take(e, { ability: k }, el); });
     abil[k] = { el, left, A };
@@ -176,7 +179,6 @@ export function createTray(app, tips) {
         attr(it.el, 'aria-pressed', String(t === k)); set(it.price, locked ? 'Night ' + it.night : money(c.cash));
         attr(it.el, 'aria-label', locked ? `${STRUCTS[k].name}, arrives on night ${it.night}` : `${STRUCTS[k].name}, ${money(c.cash)}`);
       }
-      swell();
       const H = s.hero; css(hpArc, 'stroke-dashoffset', (138.23 * (1 - clamp(H.hp / HERO.hp, 0, 1))).toFixed(1)); cls(portrait, 'down', H.rest > 0); set(rest, H.rest > 0 ? Math.ceil(H.rest) : '');
       css(charmFill, 'width', clamp(s.charm, 0, 100).toFixed(0) + '%'); set(charmN, Math.floor(s.charm));
       for (const k of ABILITY_KEYS) {

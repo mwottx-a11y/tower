@@ -208,8 +208,10 @@ function hasty(e, page) {
   if (!e.detail || !app.hand.touch) return false;
   const b = e.target.closest('button') || e.target, q = tapped, now = e.timeStamp;      // when it was meant, not when we got round to it
   if (page && page.born && now - page.born < 400) return true;                    // it came up under the finger
-  if (q && b !== q.b && b.tagName === 'BUTTON' && now - q.t < (b.classList.contains('night-btn') ? 900 : 420) && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 40) { q.t = now; return true; }
-  tapped = { b, t: now, x: e.clientX, y: e.clientY }; return false;
+  // Unless what he tapped before is still where it was: then the one beside it was meant. And a hand that goes on for more than a second means it too.
+  const there = () => { const n = document.elementFromPoint(q.x, q.y); return !!n && (n.closest('button') || n) === q.b; };
+  if (q && b !== q.b && b.tagName === 'BUTTON' && now - q.t < (b.classList.contains('night-btn') ? 900 : 420) && now - q.from < 1200 && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 40 && !there()) { q.t = now; return true; }
+  tapped = { b, t: now, from: now, x: e.clientX, y: e.clientY }; return false;
 }
 addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && app.screens && app.screens.open) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
@@ -289,9 +291,9 @@ function pocketed() { if (!app.game) return; autosave(); if (app.s.phase === 'ni
 document.addEventListener('visibilitychange', () => { if (document.hidden) pocketed(); else pacer.nudge(); });
 addEventListener('pagehide', pocketed); document.addEventListener('freeze', pocketed);
 
-// The stage can be taken away for good (a telephone short of memory). The evening has been kept; offer the way back to it.
+// The stage can be taken away for good (a telephone short of memory). The evening has been kept, if the browser would have it; offer the way back to it.
 let dark = 0;
-canvas.addEventListener('webglcontextlost', () => { clearTimeout(dark); pocketed(); const ask = () => { if (!app.view || !app.view.lost) return; if (document.hidden) { dark = setTimeout(ask, 1000); return; } notice('The lamps have gone out', 'Something else on this machine wanted the current. The evening has been kept.', ['Relight them', () => location.reload()]); }; dark = setTimeout(ask, 4000); });
+canvas.addEventListener('webglcontextlost', () => { clearTimeout(dark); pocketed(); const ask = () => { if (!app.view || !app.view.lost) return; if (document.hidden) { dark = setTimeout(ask, 1000); return; } notice('The lamps have gone out', 'Something else on this machine wanted the current. ' + (!app.game ? 'Nothing has been lost by it.' : forgetful ? 'This browser would not keep the evening, and relighting them will lose it. Wait a little first: they may come back by themselves.' : 'The evening has been kept.'), ['Relight them', () => location.reload()]); }; dark = setTimeout(ask, 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(dark); if (relit) { relit.remove(); relit = null; } });
 let relit = null;
 /** The page itself speaking, when nothing else can: before the lamps are lit, or after they have failed. */

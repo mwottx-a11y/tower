@@ -43,7 +43,7 @@ export function createInspector(app, tips) {
     b.patch = s => disable(b, !affordable(s, cost));
     return b;
   }
-  const short = (s, c) => (s.cash < c.cash ? `You are ${money(c.cash - s.cash)} short, old sport.` : `That wants ${c.silver} silver, and there ${stored(s, 'silver') === 1 ? 'is' : 'are'} ${num(stored(s, 'silver'))} in the house.`);
+  const short = (s, c) => (s.cash < c.cash ? `You are ${money(Math.ceil(c.cash - s.cash))} short, old sport.` : `That wants ${c.silver} silver, and there ${stored(s, 'silver') === 1 ? 'is' : 'are'} ${num(stored(s, 'silver'))} in the house.`);
 
   // ───────────── towers ─────────────
   function tower(s, st) {

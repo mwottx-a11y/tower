@@ -67,7 +67,7 @@ export function createTicker(app, tips) {
       const E = e.key && ENEMIES[e.key];
       switch (e.e) {
         case 'dusk': kills = killsSaid = 0; news(s.moon === 4 ? 'full' : s.moon === 0 ? 'dark' : 'dusk', {}, 0); if (s.party) news('party', { party: PARTIES[s.party].name }, 0); if (s.spawns.some(q => q.key === 'agent')) news('agents'); break;
-        case 'dawn': news('dawn', {}, 0); break;
+        case 'dawn': queue = queue.filter(q => !/^(dusk|full|dark|party|agents|boss)$/.test(q.k)); news('dawn', {}, 0); break;
         case 'leak': news('leak', {}, 20); break;
         case 'death':
           kills++;

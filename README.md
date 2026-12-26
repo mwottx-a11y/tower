@@ -32,6 +32,18 @@ Five chapters, 35 nights, five bosses, an endless mode, and a library of perks.
 | Tab, P, N | Exchange, party, let night fall |
 | U, X | upgrade, sell the selected building |
 
+On a phone or tablet, either way up:
+
+| Touch | |
+|---|---|
+| Drag a card onto the lawn | build; it rides above your finger. After dark it only aims, and waits for **Build** |
+| Tap a card, then the lawn, then **Build** | the same, unhurried |
+| Drag an ability, or Gatsby's portrait | cast it, or post him, where you let go. Back over the panel to think better of it |
+| Tap | select a building, or send Gatsby |
+| Drag, pinch, double tap | move the camera, zoom, look closer |
+
+Settings has *Save the battery* (30 frames a second, plainer picture). `npm run bundle` writes `dist/`, the same game in a handful of files, for hosting where a hundred small requests would be slow.
+
 ## Code
 
 No build step and no dependencies beyond a vendored Three.js.

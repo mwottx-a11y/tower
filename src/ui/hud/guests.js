@@ -8,7 +8,7 @@ const mul = v => '×' + trim(v, 2);
 
 /** shelf: { out, turn() }, the tray, which a phone puts away after dark. */
 export function createGuests(app, tips, shelf) {
-  let open = null, folded = null;           // folded: null = decide by screen size and phase
+  let open = null, folded = null, eve = 0;           // folded: null = decide by screen size and phase
   const wide = () => innerWidth >= 1100 && innerHeight >= 760 && innerWidth * innerHeight >= 1e6;
 
   const list = h('ol.guests'), tipBox = h('div.stock-tip'), adv = h('p.advice');
@@ -54,6 +54,7 @@ export function createGuests(app, tips, shelf) {
     el, boss, strip, anchors: { night: nightBtn, exchange: exch, party, paper: () => (isFolded(app.s) ? strip : paper) },
     reset() { open = null; folded = null; },
     update(s) {
+      if (s.night !== eve) { eve = s.night; open = null; } if (folded === false && app.ui.tool && innerWidth < 560) folded = null;      // a new list is read from the top; and upright it makes way for the lawn as soon as something is to be put there
       const small = innerWidth < 1100, fc = forecast(s), night = s.phase === 'night', fold = isFolded(s), total = fc.reduce((a, g) => a + g.n, 0);
       show(paper, !fold); attr(strip, 'aria-expanded', String(!fold)); cls(el, 'unfolded', !fold); cls(el, 'night', night);
       if (!fold) {
@@ -77,7 +78,7 @@ export function createGuests(app, tips, shelf) {
       disable(nightBtn, s.phase !== 'day'); cls(nightBtn, 'running', night);
       set(nightT, night ? (s.party ? PARTIES[s.party].name : 'Night') : 'Let night fall');
       const need = PARTIES[s.party].drinks;
-      set(nightS, night ? (need ? `${Math.floor(s.drinks)} of ${need} drinks poured` : clock(s.nightT)) : need ? `${PARTIES[s.party].name}, ${need} drinks` : `Night ${s.night}`);
+      set(nightS, night ? (need ? `${Math.floor(s.drinks)} of ${need} drinks poured` : clock(s.nightT)) : need ? `${PARTIES[s.party].name}${innerWidth < 1100 ? '' : `, ${need} drinks`}` : `Night ${s.night}`); cls(nightBtn, 'feast', !night && !!need);      // last night’s invitations stand until they are withdrawn, and in the hand there is nowhere else to say so
       attr(nightBtn, 'aria-label', night ? 'The night is under way' : 'Let night fall (N)');
 
       if (small && night) {

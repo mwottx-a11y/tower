@@ -6,6 +6,8 @@ import { GOODS, GOOD_KEYS, MOON_NAMES, MOON_YIELD, ECON } from '../../data/goods
 import { CHAPTERS } from '../../data/chapters.js';
 
 const TAU_R = 2 * Math.PI * 20;   // circumference of the Dream's ring
+/** What is in hand, in whole dollars. Never more than there is: $209.69 does not buy a $210 thing. */
+const purse = v => money(Math.floor(v + 1e-6));
 
 export function createTopbar(app, tips) {
   // ── the Dream ──
@@ -131,12 +133,12 @@ export function createTopbar(app, tips) {
     },
     /** Every frame: the till rolls. */
     frame(dt, s) {
-      if (shown === null) { shown = lastCash = s.cash; set(cashN, money(shown)); set(cashD, 'Cash'); return; }
+      if (shown === null) { shown = lastCash = s.cash; set(cashN, purse(shown)); set(cashD, 'Cash'); return; }
       if (Math.abs(s.cash - lastCash) >= 0.5) { delta = (deltaT > 0 ? delta : 0) + s.cash - lastCash; deltaT = 1.8; lastCash = s.cash; cls(cashD, 'up', delta > 0); cls(cashD, 'down', delta < 0); set(cashD, signed(delta)); }
       else if (deltaT > 0 && (deltaT -= dt) <= 0) { delta = 0; cls(cashD, 'up', false); cls(cashD, 'down', false); set(cashD, 'Cash'); }
       if (shown !== s.cash) {
         const gap = s.cash - shown; shown = Math.abs(gap) < 0.6 ? s.cash : shown + gap * Math.min(1, dt * 9) + Math.sign(gap) * Math.min(Math.abs(gap), dt * 12);
-        set(cashN, money(shown)); cls(cash, 'debt', s.cash < 1);
+        set(cashN, purse(shown)); cls(cash, 'debt', s.cash < 1);
       }
     },
   };

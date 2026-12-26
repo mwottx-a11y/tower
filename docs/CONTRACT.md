@@ -128,7 +128,7 @@ Mouse: left click place / select / cast; right click or Esc cancels the tool, el
 
 Touch (`src/input.js`, `app.hand`; asked of each pointer, never of the machine): drag a card, a placed ability or Gatsby's portrait out of the HUD and it rides 56px above the finger; let go on the lawn to use it (after dark a building only stays aimed), over the HUD to put it back.
 
-Thumbs drum. `hasty()` in main.js drops a tap that lands on a new button where the last tap was, or on a page under 0.4s old; `sure()` in hud/dom.js makes a finger ask twice before a sale at a loss or going back to dusk. The mouse is exempt from both. The board is turned round only when the glass is, or a map is loaded: never because a drawer opened (`view.insets(o, turn)`).
+Thumbs drum. `hasty()` in main.js drops a tap that lands on a new button where the last tap was, or on a page under 0.4s old; `sure()` in hud/dom.js makes a finger ask twice before a sale at a loss, Repeat the Past, or going back to dusk. The mouse is exempt from both. The board is turned round only when the glass is, or a map is loaded: never because a drawer opened (`view.insets(o, turn)`).
 Or tap a card and tap the lawn: a ghost to push about, then Build or a tap on the ghost. Tap selects within 24px or walks Gatsby, double tap leans in or out, one finger pans, two pinch. `app.buzz(kind)`: `build` `cast` `leak` `boss` `refuse`, unless `settings.haptics === false`.
 
 ### `src/render/view.js` — `createView(canvas, app)` (owner: world)

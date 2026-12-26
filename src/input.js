@@ -118,7 +118,7 @@ export function createInput(app, canvas) {
     if (!playing()) return; touch = true; glide = null; last = null;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch { /* it will do without */ }
     g = null; if (t.walk) app.setTool(null); else app.setTool(t);
-    g = { k: 'carry', id: e.pointerId, tool: t.walk ? null : app.ui.tool, walk: !!t.walk, from, x: e.clientX, y: e.clientY, t: e.timeStamp, far: 99, moved: true, held: 1, out: {} };
+    g = { k: 'carry', id: e.pointerId, tool: t.walk ? null : app.ui.tool, walk: !!t.walk, from, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, t: e.timeStamp, far: 99, moved: true, held: 1, out: {} };
     dress(); aim();
   }
   /** Where the carried thing is on the screen: where it was taken hold of at first, and clear of the fingertip by the time it has gone anywhere. */

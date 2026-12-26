@@ -242,7 +242,7 @@ export function createScreens(root, app) {
     const ev = EVENTS[key]; let gone = false;
     const leave = () => { if (gone) return; gone = true; if (done) done(); if (layers.base && layers.base.node === n) close(); };
     if (!ev) { if (done) done(); return; }
-    const means = el('p.sc-means'), count = () => { const s = app.s; if (s) means.replaceChildren(...[['In hand', usd(s.cash)], ['The Dream', `${Math.ceil(s.dream)} of ${s.dreamMax}`], ['Heat', Math.round(s.heat)], ['Charm', Math.round(s.charm)]].map(([k, v]) => el('span', k + ' ', el('b.num', v)))); };
+    const means = el('p.sc-means'), count = () => { const s = app.s; if (s) means.replaceChildren(...[['In hand', usd(Math.floor(s.cash + 1e-6))], ['The Dream', `${Math.ceil(s.dream)} of ${s.dreamMax}`], ['Heat', Math.round(s.heat)], ['Charm', Math.round(s.charm)]].map(([k, v]) => el('span', k + ' ', el('b.num', v)))); };
     count();
     const opts = el('div.sc-opts'), text = el('p.prose.sc-event-text', curl(ev.text));
     const take = i => {
@@ -295,7 +295,7 @@ export function createScreens(root, app) {
     const y = MOON_YIELD[s.moon], gives = won || s.endless ? [] : CHAPTERS[s.chapter].gives[s.night] || [];
     const dream = Math.max(0, Math.ceil(s.dream)), lost = z(book.dreamLost);
     const statement = el('section.gz-acct', el('h3', 'Statement of the Night'), el('table', el('tbody', inc.map(r => line(...r)), out.map(r => line(...r))), el('tfoot', el('tr' + (net < 0 ? '.neg' : ''), el('th', { scope: 'row' }, net < 0 ? 'Net loss' : 'Net gain'), el('td.num', net < 0 ? `(${usd(-net)})` : usd(net))))),
-      el('p.gz-worth', 'Cash in hand ', el('b.num', usd(s.cash)), el('br'), 'Net worth ', el('b.num', usd(book.worth)), s.debt > 0 ? [el('br'), 'Owing to Mr. Wolfsheim ', el('b.num', usd(s.debt))] : null));
+      el('p.gz-worth', 'Cash in hand ', el('b.num', usd(Math.floor(s.cash + 1e-6))), el('br'), 'Net worth ', el('b.num', usd(book.worth)), s.debt > 0 ? [el('br'), 'Owing to Mr. Wolfsheim ', el('b.num', usd(s.debt))] : null));
     const hope = el('section.gz-dream', el('h3', 'The Dream'), el('div.gz-bar', { role: 'img', 'aria-label': `The Dream: ${dream} of ${s.dreamMax}` }, el('i', { style: `width:${(100 * Math.min(1, dream / s.dreamMax)).toFixed(1)}%` })),
       el('p', el('b.num', `${dream} of ${s.dreamMax}`), lost ? `. ${words(lost)} ${lost === 1 ? 'point was' : 'points were'} lost in the night.` : '. Nothing was lost in the night.'));
     const moon = el('section.gz-moon', el('div.gz-moon-pic', { html: `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#1d1712"/><path d="${moonPath(s.moon, 30, 30, 23)}" fill="#fbf3df"/><circle cx="30" cy="30" r="27.500" fill="none" stroke="#1d1712" stroke-width="1"/></svg>` }),

@@ -99,7 +99,7 @@ export const svgEl = (tag, attrs = {}) => { const n = document.createElementNS('
 export function createTips(root) {
   const el = h('div.hud-tip.lacq', { role: 'tooltip', hidden: true });
   root.append(el);
-  let cur = null, timer = 0, stamp = 0, warm = 0, suppress = 0;
+  let cur = null, timer = 0, stamp = 0, warm = 0, suppress = 0, read = false, laid = 0;
   function fill() {
     let t; try { t = cur && cur.make(); } catch { t = null; }
     if (!t) { hide(); return false; }
@@ -138,17 +138,17 @@ export function createTips(root) {
     node.addEventListener('focus', () => { if (node.matches(':focus-visible')) open(node, make, side); });
     node.addEventListener('blur', () => { if (cur && cur.node === node) hide(); });
     node.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse') { hide(); return; }
+      if (e.pointerType === 'mouse') { read = false; hide(); return; }
       if (cur && cur.node === node && tap) { hide(); return; }
-      clearTimeout(timer);
+      clearTimeout(timer); read = false; suppress = 0; laid = e.timeStamp;
       if (tap) open(node, make, side);
-      else timer = setTimeout(() => { open(node, make, side); suppress = performance.now(); }, 420);
+      else timer = setTimeout(() => { open(node, make, side); read = true; }, 420);
     });
     const cancel = () => { if (!tap) clearTimeout(timer); };
-    node.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') cancel(); });
+    node.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') cancel(); if (!read) return; read = false; if (e.timeStamp - laid > 400) suppress = e.timeStamp; else hide(); });      // by the finger's clock, not ours: we may have been slow, and he may be a slow reader
     node.addEventListener('pointercancel', cancel);
     // The click that ends a long press is a question, not an order.
-    node.addEventListener('click', e => { if (suppress && performance.now() - suppress < 900) { suppress = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    node.addEventListener('click', e => { if (suppress && e.timeStamp - suppress < 900) { suppress = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     node.addEventListener('contextmenu', e => e.preventDefault());
   }
   addEventListener('pointerdown', e => { if (cur && e.pointerType !== 'mouse' && !cur.node.contains(e.target) && !el.contains(e.target)) hide(); }, true);

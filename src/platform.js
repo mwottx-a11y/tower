@@ -41,10 +41,11 @@ export function createPlatform({ settled, touched } = {}) {
 
   // Keep the lamp lit while the night is running. Browsers let go by themselves when the page is hidden, and may refuse outright (a low battery is a good reason).
   let lock = null, want = false, asking = false, sulk = 0;
+  const rules = document.featurePolicy, barred = !!rules && !!rules.allowsFeature && !rules.allowsFeature('screen-wake-lock');      // a page inside another page may be forbidden to ask, and asking every so often would only fill its complaints book
   async function awake(on) {
     if (on === want && (!on || lock || asking)) return;
     want = on; if (!on) { if (lock) { const l = lock; lock = null; l.release().catch(() => {}); } return; }
-    if (lock || asking || document.hidden || !navigator.wakeLock || performance.now() < sulk) return;
+    if (lock || asking || barred || document.hidden || !navigator.wakeLock || performance.now() < sulk) return;
     asking = true;
     try { const l = await navigator.wakeLock.request('screen'); if (want) { lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } else l.release().catch(() => {}); } catch { sulk = performance.now() + 20000; }
     asking = false;
