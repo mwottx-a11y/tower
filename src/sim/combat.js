@@ -98,7 +98,7 @@ export const heroPower = (s, night = s.night) => Math.pow(hpCurve(s, night), 0.8
 
 /** What an enemy is worth, tonight, before anything is shaken out of its pockets. */
 export function bountyOf(s, key) {
-  return ENEMIES[key].bounty * (1 + PARTIES[s.party].bounty) * Math.max(0, 1 + mod(s, 'bounty')) * (1 + 0.04 * (s.night - 1));
+  return ENEMIES[key].bounty * (CHAPTERS[s.chapter].pay || 1) * (1 + PARTIES[s.party].bounty) * Math.max(0, 1 + mod(s, 'bounty')) * (1 + 0.04 * (s.night - 1));
 }
 
 /**

@@ -17,7 +17,9 @@ export const STYLES = {
 };
 const COMBOS = ['champagne', 'moonbeam', 'orchestra', 'champagne', 'typewriter', 'fireworks', 'haberdasher', 'chandelier', 'jordan', 'eyes', 'typewriter', 'moonbeam', 'garage', 'fireworks', 'chandelier', 'jordan', 'moonbeam', 'typewriter'];
 
-export function play({ chapter, difficulty = 'normal', style = 'steady', seed = 1, perks = [], log = false }) {
+// what a two-star player has usually bought by the time they get there
+export const EARNED = { westegg: [], ashes: ['tilt', 'cork'], speakeasy: ['tilt', 'cork', 'seed'], plaza: ['tilt', 'cork', 'seed', 'wick'], eastegg: ['tilt', 'cork', 'seed', 'wick', 'tubes'] };
+export function play({ chapter, difficulty = 'normal', style = 'steady', seed = 1, perks = EARNED[chapter], log = false }) {
   const st = typeof style === 'string' ? STYLES[style] : style, g = new Game({ chapter, difficulty, seed, perks });
   const cover = coverage(g.map);
   const rows = [];
@@ -108,7 +110,10 @@ function day(g, st, cover) {
   const av = unlocked(g.s.chapter, g.s.night).filter(k => STRUCTS[k].kind === 'tower' && (!st.only || st.only.includes(k)));
   const order = st.only ? st.only : COMBOS.filter(k => av.includes(k) && (st.industry || !STRUCTS[k].lv[0].ammo));
   if (st.bonds && g.s.night <= 3 && g.s.cash > 500) g.act({ type: 'bond', n: st.bonds });
-  let budgetI = g.s.cash * st.industry * (g.s.night >= g.s.nights - 1 ? 0.15 : 1), stuck = 0;
+  // keep the factory at a share of everything ever spent: heavy at first, tapering to nothing on the last nights
+  const sunk = k => g.s.structs.reduce((a, o) => a + (o.kind === k ? o.spent.cash : 0), 0), late = (g.s.night - 1) / Math.max(1, g.s.nights - 1);
+  const share = st.industry * (late < 0.5 ? 1.25 : late < 0.8 ? 1 : 0);
+  let budgetI = Math.max(0, Math.min(g.s.cash * 0.75, share * (sunk('tower') + sunk('industry') + g.s.cash) - sunk('industry'))), stuck = 0;
   while (budgetI > 60 && stuck < 3) { const k = wantIndustry(g); if (!k) break; const c = STRUCTS[k].lv[0].cost.cash; if (c > budgetI || c > g.s.cash) break; const b4 = g.s.cash; if (!placeIndustry(g, k, cover)) stuck++; budgetI -= b4 - g.s.cash; }
   if (budgetI > 150) for (const o of g.s.structs.filter(o => o.kind === 'industry' && o.key !== 'junction' && o.lvl < 3)) { const c = nextCost(o); if (c && c.cash <= budgetI && !c.silver) { const r = g.act({ type: 'upgrade', id: o.id }); if (r.ok) budgetI -= c.cash; } }
   towers(g, order, cover, 0);

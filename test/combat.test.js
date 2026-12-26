@@ -347,7 +347,7 @@ test('two agents choose two buildings', () => {
 test('Margin Callers take it by the second, never below nothing, and give it back with interest', () => {
   const b = bench(); b.s.cash = 100; const e = dummy(b, 'broker'); tick(b, 10);
   assert.ok(Math.abs(b.s.cash - 84) < 0.1 && Math.abs(e.took - 16) < 0.1 && Math.abs(b.s.ledger.stolen - 16) < 0.1);
-  e.hp = 0; tick(b, DT); assert.ok(Math.abs(b.s.cash - (84 + 24 + 10)) < 0.2);
+  e.hp = 0; tick(b, DT); assert.ok(Math.abs(b.s.cash - (84 + 24 + K.bountyOf(b.s, 'broker'))) < 0.2);
   b.s.cash = 1; dummy(b, 'broker'); tick(b, 5); assert.equal(b.s.cash, 0);
 });
 test('a Chaperone shields and mends her charges, not herself', () => {
@@ -401,7 +401,7 @@ for (const key of ENEMY_KEYS.filter(k => ENEMIES[k].boss)) test(`${key} can be k
   put(b.s, 'jordan', 12, 8, 3, 'a').mode = 'strong'; stocked(put(b.s, 'moonbeam', 18, 8, 3, 'b')).mode = 'strong';
   K.spawnEnemy(b.s, b.map, key, 0, MID - 14); const cash = b.s.cash;
   const evs = tick(b, 200, s => s.enemies.some(e => e.key === key));
-  assert.ok(seen(evs, 'death').some(d => d.key === key && d.boss && d.cash >= ENEMIES[key].bounty), key);
+  assert.ok(seen(evs, 'death').some(d => d.key === key && d.boss && d.cash >= Math.floor(K.bountyOf(b.s, key))), key);
   assert.equal(b.s.stats.bossKills, 1); assert.ok(b.s.cash > cash); finite(b.s); finite(b.out);
 });
 test('bosses resist slow, dance and stun, and will not be charmed', () => {
@@ -503,6 +503,7 @@ test('a night put away as JSON and taken out again goes on exactly as it was', (
   for (const [chapter, night] of [['speakeasy', 7], ['eastegg', 8], ['plaza', 7]]) {
     const s = createState({ chapter, seed: 3 }), map = getMap(chapter), g = { s, map, out: [] };
     estate(s, map); s.dream = 1e6; s.night = night;
+    s.mods.push({ stat: 'ehp', v: 4, nights: 9, name: 'sturdy' });      // so that the battle is still a battle, whatever the balance
     for (const stop of [30, 47]) {
       playNight(g, (_, i) => i < stop / DT);
       assert.ok(s.enemies.length && s.shots.length, 'mid-battle');
