@@ -1,8 +1,12 @@
+<img src="icons/icon-192.png" width="96" alt="A vampire moon in a top hat, with a green monocle">
+
 # Old Money Never Dies
 
 *The Great Gatsby, with vampires.* An industrial, economic tower defense for the browser.
 
 It is the summer of 1922. Old Money is undead, quite literally, and East Egg is where it sleeps. Moonlight kills it, so Congress, which it owns, has banned **moonshine**. Jay Gatsby distils it anyway. The parties are bait.
+
+**Play it here: <https://mwottx-a11y.github.io/tower/>** (on a phone, *Add to Home Screen* for the full-screen version)
 
 ## Play
 

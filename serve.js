@@ -1,7 +1,7 @@
 // Tiny static server for local play: `npm start`, then open http://localhost:1922
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url)), port = +process.env.PORT || 1922;
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 http.createServer((q, r) => {
   let p; try { p = path.normalize(path.join(root, decodeURIComponent(q.url.split(/[?#]/)[0]))); } catch { r.writeHead(400).end('That is not an address, old sport.'); return; }
   if (p.includes('\0')) { r.writeHead(400).end(); return; }
